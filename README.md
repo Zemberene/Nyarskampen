@@ -13,6 +13,8 @@ Ett lokalt partyspel för 2–8 personer på samma skärm. Blanda tangentbord oc
 
 Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kontroll som visas som en Xbox-kontroll används L1 och R1.
 
+Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner igen dem som separata handkontroller. Välj spelarantal innan du öppnar **Testa kontroller**. Kontrollera att varje dosa har ett eget nummer även om namnen är identiska. Vid behov kan du välja nummer, spakpar och knappar manuellt.
+
 Tangentgrupperna kan bytas på namnskärmen. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
 
 | Plats | Tangentbord |
@@ -32,10 +34,7 @@ Tryck på P för paus.
 
 Alla kan tävla individuellt i Hal is, Tick tack och Paketregn. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
 
-| Spelare | Laggrenar |
-| --- | --- |
-| 2–6 | Korkboll, Snövolley, Äktenskapsprovet och Upp som en sol |
-| 7–8 | Korkboll, Äktenskapsprovet och Upp som en sol |
+Alla sju grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
 
 Med två spelare styr var och en sin egen bil eller raket. Med 5–6 spelare tävlar tre fordon och med 7–8 spelare fyra. Vid udda antal sköter AI gasen eller höger raketmotor. I normal och lång turnering roterar paren mellan omgångarna.
 

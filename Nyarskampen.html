@@ -77,8 +77,7 @@ for(let i of [0,1,2,3])bird(i,[112,277,1004,1162][i],530+sin(clock*3+i)*8,3.35,[
 const seats=Array.from({length:8},(_,i)=>i),BOT=8
 let ids=seats.slice(0,4),allowAI=true
 const individual=j=>j<2||j===6
-const games=()=>[0,1,6,2,3,5,4].filter(j=>individual(j)||
-  ((allowAI||ids.length%2===0)&&(j!==5||ids.length<=6)))
+const games=()=>[0,1,6,2,3,5,4].filter(j=>individual(j)||allowAI||ids.length%2===0)
 const seatFor=i=>ids.length>4&&order[i]!==BOT?order[i]:i
 const sideOf=i=>+(i>=order.length/2)
 const keySets=[
@@ -213,13 +212,14 @@ function live(){
   if(padList!==pads.map(p=>p.index).join(','))config()
   $('#dz').textContent=round(dead*100)+'%  '
   $('#live').innerHTML='<p style="font-size:17px;margin:6px">'+(pads.length?pads.length+' dosor hittade':'Ingen dosa ännu. Tangentbordet fungerar också.')+'</p>'+
-    input.map((v,i)=>'<i>'+nm(back==='pause'&&ids.length<=4?order[i]:i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+controller(i)+' · '+keyLabels[layout[i]]+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+
-    '<div style="font-size:14px">'+pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,25).replace(/[<>]/g,'')+' · Axlar '+Array.from(p.axes).slice(0,8).map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')+'</div>'
+    input.map((v,i)=>'<i>'+nm(back==='pause'&&ids.length<=4?order[i]:i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+controller(i)+(i%2?'/RB':'/LB')+' · '+keyLabels[layout[i]]+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+
+    '<div style="font-size:14px">'+pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,25).replace(/[<>]/g,'')+(p.mapping==='standard'?' · Standard':' · Kontrollera knappar')+' · Axlar '+Array.from(p.axes).slice(0,8).map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')+'</div>'
 }
 function free(i){schedule=[[i,lineup(i,ids)]];idx=0;intro()}
 function cup(n){schedule=plan(n);idx=0;points.fill(0);intro()}
 function intro(){[g,order]=schedule[idx];brief()}
 function instructions(){
+  if(g===5&&order.length===8)return 'Fyra mot fyra. Sprid ut er och spring till den gula markeringen. Slagen sker automatiskt. Hoppa med knappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.'+(order.includes(BOT)?' AI täcker högerkanten.':'')
   if(ids.length===2&&g===3)return 'Styr din egen bil med spaken. Gasa med axelknappen och släpp före orange pilar. Dra spaken bakåt för att bromsa eller backa.'
   if(ids.length===2&&g===4)return 'Var och en har en raket. Styr i sidled med spaken, håll axelknappen för lyft och släpp för att sjunka. Fånga guldringarna!'
   if(ids.length===3&&g===3)return 'Vänster styr och höger gasar med R1. Släpp före orange pilar. AI gasar och bromsar åt den som kör ensam.'
@@ -291,7 +291,9 @@ function computer(){
     let p=players[i],b=ball
     let t=(Math.sqrt(b.vy*b.vy+1960*max(0,510-b.y))-b.vy)/980
     let aim=b.x+b.vx*clamp(t,0,.65)
-    v.x=clamp((clamp(aim,order.length===4?893:1000,1150)-p.x)/60,-.81,.81)
+    let edge=order.length===8?1040:order.length===4?893:1000
+    let target=order.length===8&&aim<edge-60?1110:clamp(aim,edge,1150)
+    v.x=clamp((target-p.x)/60,-.81,.81)
     v.b=b.vy>0&&b.y>300&&b.y<395&&abs(b.x-p.x)<60
   }else if(g===3){
     let p=players.at(-1),q=locate(p)
@@ -552,7 +554,7 @@ function serve(){
   let n=order.length/2
   for(let p of players)Object.assign(p,{x:order.length===4?[210,479,801,1070][p.i]:90+550*(p.i+.5)/n,y:575,vx:0,vy:0,held:false})
   let side=server?-1:1
-  Object.assign(ball,{x:640+side*235,y:184,vx:side*(Math.random()-.5)*310,vy:0,r:25,spin:0})
+  Object.assign(ball,{x:640+side*(n===4?278:235),y:184,vx:side*(Math.random()-.5)*(n===4?530:310),vy:0,r:25,spin:0})
   server=1-server
 }
 function volley(d){
@@ -583,7 +585,9 @@ function volley(d){
     beep(170,.08)
   }
   if(b.vy>0){
-    let p=players.filter(p=>(p.x<640)===(b.x<640)&&hypot(p.x-b.x,p.y-15-b.y)<66)
+    // Lämna luckor mellan fyra stillastående försvarare.
+    let reach=order.length===8?50:66
+    let p=players.filter(p=>(p.x<640)===(b.x<640)&&hypot(p.x-b.x,p.y-15-b.y)<reach)
       .sort((a,z)=>dist(a,b)-dist(z,b))[0]
     if(p){
       let side=sideOf(p.i)?-1:1,jump=p.y<550
@@ -628,8 +632,13 @@ function drawVolley(){
   for(let p of players){
     let i=order[p.i]
     line(p.x-27,606,p.x+27,606,'#0c183966',8)
-    bird(i,p.x,p.y,1.15,p.vx*.00045)
-    txt(names[i],p.x,p.y-75,19,C[i],132,5)
+    if(order.length===8){
+      bird(i,p.x,p.y,.98,p.vx*.00045)
+      txt(names[i],p.x,p.y-63-24*(p.i%2),17,C[i],104,5)
+    }else{
+      bird(i,p.x,p.y,1.15,p.vx*.00045)
+      txt(names[i],p.x,p.y-75,19,C[i],132,5)
+    }
   }
   at(b.x,b.y,b.spin)
   dot(0,0,25,milk,ink,4)
