@@ -23,6 +23,12 @@ Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kon
 
 Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner igen dem som separata handkontroller. Välj spelarantal innan du öppnar **Testa kontroller**. Kontrollera att varje dosa har ett eget nummer även om namnen är identiska. Vid behov kan du välja nummer, spakpar och knappar manuellt.
 
+## Se rundans höjdpunkt
+
+Välj **▶ Repris** på resultatskärmen för att se upp till tre sekunder av rundan i halv fart. Dra i tidslinjen för att spola. Byt mellan halv och normal fart med hastighetsknappen. Mellanslag pausar och Esc tar dig tillbaka till resultatet.
+
+Reprisen ritas upp från spelpositioner i minnet och försvinner när ni går vidare. Den påverkar inte poängen.
+
 ## Musik och ljudeffekter
 
 Klicka i spelet eller tryck på en tangent för att starta ljudet. Öppna **♫ Ljud** för att justera musik och ljudeffekter var för sig eller stänga av allt. Öppnar du ljudmenyn under en gren pausas spelet. Välj **Klar** och sedan **Fortsätt**.
