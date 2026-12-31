@@ -13,6 +13,7 @@ Använd styrkorset eller valfri spak på en ansluten dosa. Den turkosa ramen vis
 | Välj | A | Kryss |
 | Tillbaka | B | Cirkel |
 | Ljud i menyerna | Y | Triangel |
+| Växla helskärm i huvudmenyn eller under paus | X | Fyrkant |
 | Starta grenen, pausa eller fortsätt | Menu | Start |
 | Radera en bokstav när du skriver namn | X | Fyrkant |
 

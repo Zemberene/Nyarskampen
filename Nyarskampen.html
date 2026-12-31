@@ -78,7 +78,8 @@ section:has(.lobby){padding-block:17px}
 .padFocus.padEdit{outline-color:#ffcf54;background-color:#52356c;accent-color:#ffcf54}
 .padGuide{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#101c3bf5;border-radius:20px;padding:10px 24px;font-size:19px}
 </style>
-<main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" aria-expanded="false" aria-controls="mixer" onclick="mixer($('#mixer').hidden)">♫ Ljud</button><button onclick="full()">Helskärm</button></div>
+<main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" aria-expanded="false" aria-controls="mixer" onclick="mixer($('#mixer').hidden)">♫ Ljud</button><button id="screen" onclick="full()">Helskärm</button></div>
+<div id="screenNotice" class="padGuide" style="bottom:80px" role="status" hidden></div>
 <section id="mixer" hidden aria-label="Ljudinställningar">
   <label for="music">Musik <output id="musicPct"></output></label>
   <input id="music" type="range" min="0" max="100" oninput="setVolume('music',+this.value)">
@@ -89,7 +90,23 @@ section:has(.lobby){padding-block:17px}
 <script>
 const $=s=>document.querySelector(s),c=$('canvas').getContext('2d'),ui=$('#ui'),tau=Math.PI*2,{sin,cos,hypot,abs,min,max,round}=Math,clamp=(n,a,b)=>max(a,min(b,n)),C=['#ff647c','#5ecaff','#55ebbd','#ffcd46','#da96ff','#ff995d','#c2ee56','#ff9ed6','#ecefff'],ink='#101d41',milk='#fff8e5',gold='#ffd15c'
 onresize=()=> $('main').style.transform='translate(-50%,-50%) scale('+min(innerWidth/1280,innerHeight/720)+')';onresize()
-function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})}
+let screenTimer
+document.addEventListener('fullscreenchange',()=>{
+  $('#screen').textContent=document.fullscreenElement?'Lämna helskärm':'Helskärm'
+  $('#screenNotice').hidden=true
+})
+async function full(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }catch{
+    let notice=$('#screenNotice')
+    notice.textContent='Kunde inte växla helskärm. Klicka på Helskärm eller tryck F11.'
+    notice.hidden=false
+    clearTimeout(screenTimer)
+    screenTimer=setTimeout(()=>notice.hidden=true,5000)
+  }
+}
 function box(x,y,w,h,r,f,s='',l=2){c.beginPath();c.roundRect(x,y,w,h,r);paint(f,s,l)}
 function paint(f,s,l){if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=l;c.stroke()}}
 function dot(x,y,r,f,s,l){c.beginPath();c.arc(x,y,r,0,tau);paint(f,s,l)}
@@ -731,7 +748,7 @@ const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en so
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.','Styr in i ljuscirkeln! Du får en poäng varje halvsekund i ljuset. Tryck på knappen för att tackla bort andra. Utan styrning rusar du mot ljuset. Dubbla poäng sista tio sekunderna!']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
 function show(m,h){if(mode==='result'&&m!=='replay')clearReplay();if(m==='pause'||m==='play'||m==='home'||(mode==='play'&&vehicle(g)))resetStage();mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
-function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　8 grenar</p></div><div class="padGuide">✚ Spak eller styrkors　 <b>A / ×</b> Välj　 <b>B / ○</b> Tillbaka　 <b>Y / △</b> Ljud　 <b>Start</b> Paus</div>'}
+function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　8 grenar</p></div><div class="padGuide">✚ Spak eller styrkors　 <b>A / ×</b> Välj　 <b>B / ○</b> Tillbaka　 <b>Y / △</b> Ljud　 <b>X / □</b> Helskärm　 <b>Start</b> Paus</div>'}
 // Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
 const partyStore='nyarskampen.party.v1'
 const initialParty={size:4,allowAI:true,names:names.slice(0,8),own:own.slice(),sel:sel.slice(),axes:axes.slice(),btn:btn.slice(),dead}
@@ -1684,7 +1701,7 @@ document.addEventListener('keydown',hidePad)
 function navItems(){
   let scope=navMixer?$('#mixer'):ui
   let items=[...scope.querySelectorAll('button:not(:disabled),select,input[type=range],.seat input')]
-  if(!navMixer&&mode==='home')items.push($('#snd'))
+  if(!navMixer&&mode==='home')items.push($('#snd'),$('#screen'))
   return items
 }
 function navDefault(){
@@ -1697,7 +1714,7 @@ function navDefault(){
 function navigate(dir){
   let items=navItems()
   if(!cursor||!items.includes(cursor))return markPad(navDefault())
-  if(cursor.id==='snd'&&dir==='up')return
+  if(cursor.closest('.tools')&&dir==='up')return
   let horizontal=dir==='left'||dir==='right',step=dir==='left'||dir==='up'?-1:1
   if(adjusting){
     let el=cursor,index=items.indexOf(el)
@@ -1730,7 +1747,11 @@ function navigate(dir){
 function navAction(key,pad){
   if(!ac||ac.state==='suspended')unlock()
   if(key==='sound'){mixer(!navMixer);return}
-  if(key==='erase'){if(mode==='name'&&!navMixer)eraseLetter();return}
+  if(key==='square'){
+    if(!navMixer&&mode==='name')eraseLetter()
+    if(!navMixer&&(mode==='home'||mode==='pause'))full()
+    return
+  }
   if(adjusting){
     if(cursor.id==='effects')beep()
     markPad(cursor);return
@@ -1770,7 +1791,7 @@ function menuPads(now){
   for(let index of padHistory.keys())if(!pads.some(p=>p.index===index))padHistory.delete(index)
   for(let p of pads){
     let down=i=>!!p.buttons[i]?.pressed,mask=0,old=padHistory.get(p.index)||0
-    for(let [i,name] of [[9,'start'],[1,'back'],[3,'sound'],[0,'ok'],[2,'erase']]){
+    for(let [i,name] of [[9,'start'],[1,'back'],[3,'sound'],[0,'ok'],[2,'square']]){
       if(!down(i))continue
       mask|=1<<i
       if(!(old&1<<i)&&!key){key=name;source=p}
