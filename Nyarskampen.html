@@ -80,6 +80,19 @@ section:has(.lobby){padding-block:17px}
 .padFocus{outline:4px solid #82ffed;outline-offset:3px;box-shadow:0 0 22px #41ffe080!important;position:relative;z-index:2}
 .padFocus.padEdit{outline-color:#ffcf54;background-color:#52356c;accent-color:#ffcf54}
 .padGuide{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#101c3bf5;border-radius:20px;padding:10px 24px;font-size:19px}
+.records{width:962px;padding:16px 30px}
+.records h1{font-size:38px;margin:0 0 8px}
+.records h2{font-size:26px;margin:6px 0;color:#ffdc79}
+.records button,.records select,.openRecords{padding:9px 13px;font-size:18px;margin:4px}
+.recordTabs{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:6px}
+.recordTabs button{padding-inline:3px;font-size:17px}
+.records .chosen{color:#102041;background:#65efbe;border-color:#98ffe9}
+.recordRows{min-height:246px;margin:10px auto;display:grid;align-content:center;gap:6px}
+.recordLine{display:grid;grid-template-columns:60px 1fr 132px 136px;align-items:center;text-align:left;background:#091635c9;min-height:44px;border-radius:12px;font-size:19px}
+.recordLine b{text-align:center}.recordLine span{overflow-wrap:anywhere}
+.recordLine span{font-size:17px}
+.recordRows p{font-size:22px}
+.openRecords{color:#ffe59a;border-color:#ffc85d}
 </style>
 <main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" aria-expanded="false" aria-controls="mixer" onclick="mixer($('#mixer').hidden)">♫ Ljud</button><button id="screen" onclick="full()">Helskärm</button></div>
 <div id="screenNotice" class="padGuide" style="bottom:80px" role="status" hidden></div>
@@ -763,7 +776,7 @@ const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en so
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Du springer 25 % snabbare med bomben! Krocka för att lämna över den. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.','Styr in i ljuscirkeln! Du får en poäng varje halvsekund i ljuset. Tryck på knappen för att tackla bort andra. Utan styrning rusar du mot ljuset. Dubbla poäng sista tio sekunderna!','Hugg upp din isvak med sex knapptryck. Håll sedan in samma knapp och släpp på grönt för ett långt simtag. Upprepa tills du simmat 10 meter. Snabbast i mål vinner!','Styr fritt. Framåt ger fart, bakåt bromsar. Ta orange hopp och håll åt sidan i luften för att snurra. Kör runt väggarna i istunneln! Samla blixtar och tryck för raketfart.']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
 function show(m,h){if(mode==='result'&&m!=='replay')clearReplay();if(m==='pause'||m==='play'||m==='home'||(mode==='play'&&vehicle(g)))resetStage();mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
-function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　'+titles.length+' grenar</p></div><div class="padGuide">✚ Spak eller styrkors　 <b>A / ×</b> Välj　 <b>B / ○</b> Tillbaka　 <b>Y / △</b> Ljud　 <b>X / □</b> Helskärm　 <b>Start</b> Paus</div>'}
+function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('🏆 Topplistor','openRecords(0)','openRecords')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　'+titles.length+' grenar</p></div><div class="padGuide">✚ Spak eller styrkors　 <b>A / ×</b> Välj　 <b>B / ○</b> Tillbaka　 <b>Y / △</b> Ljud　 <b>X / □</b> Helskärm　 <b>Start</b> Paus</div>'}
 // Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
 const partyStore='nyarskampen.party.v1'
 const initialParty={size:4,allowAI:true,names:names.slice(0,8),own:own.slice(),sel:sel.slice(),axes:axes.slice(),btn:btn.slice(),dead}
@@ -855,7 +868,7 @@ function live(){
     '<div style="font-size:14px">'+pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,25).replace(/[<>]/g,'')+(p.mapping==='standard'?' · Standard':' · Kontrollera knappar')+' · Axlar '+Array.from(p.axes).slice(0,8).map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')+'</div>'
 }
 function free(i){schedule=[[i,lineup(i,ids)]];idx=0;intro()}
-function cup(n){highlights.clear();schedule=plan(n);idx=0;points.fill(0);intro()}
+function cup(n){cupType=n;highlights.clear();schedule=plan(n);idx=0;points.fill(0);intro()}
 function intro(){[g,order]=schedule[idx];brief()}
 function instructions(){
   if(g===5&&order.length===8)return 'Fyra mot fyra. Sprid ut er och spring till den gula markeringen. Slagen sker automatiskt. Hoppa med knappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.'+(order.includes(BOT)?' AI täcker högerkanten.':'')
@@ -883,6 +896,10 @@ function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connecte
 function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+instructions()+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
 onkeydown=e=>{
   if(!$('#mixer').hidden&&e.code==='Escape'){e.preventDefault();mixer(false);return}
+  if((mode==='records'||mode==='clearRecords')&&e.code==='Escape'){
+    e.preventDefault();if(!e.repeat)mode==='records'?closeRecords():endClear(false)
+    return
+  }
   if(mode==='name'){
     if(e.isComposing||!$('#mixer').hidden)return
     if(e.key==='Escape'||(e.key==='Enter'&&e.target===$('#draftName'))){
@@ -1013,6 +1030,128 @@ function fleetResult(gain){
   let title=values[sorted[0]]===values[sorted[1]]?'Delad seger!':'Lag '+teamName[sorted[0]]+' vinner!'
   return {title,rows}
 }
+// Ett personbästa per namn eller lag. Bara avslutade rundor får skriva resultat.
+const recordKey='nyarskampen.records.v1',cupNames=['Kort','Normal','Lång']
+let cupType=1,records={},recordWarning=false,recordView=null,boardGame,boardSize,boardAI,boardPage
+function readRecords(){
+  try{
+    let data=JSON.parse(localStorage.getItem(recordKey)||'{}')
+    if(!data||typeof data!=='object'||Array.isArray(data))return {}
+    return Object.fromEntries(Object.entries(data).filter(([k,v])=>Array.isArray(v)&&v.every(r=>
+      r&&typeof r.name==='string'&&typeof r.key==='string'&&Number.isFinite(r.value)&&
+      typeof r.result==='string'&&typeof r.day==='string')))
+  }catch{recordWarning=true;return {}}
+}
+records=readRecords()
+function saveRecords(){
+  try{localStorage.setItem(recordKey,JSON.stringify(records));recordWarning=false}
+  catch{recordWarning=true}
+}
+function recordGroup(game,size,ai){
+  return [game,size,game>=titles.length&&size%2&&!ai?'solo':'all'].join('-')
+}
+function recordName(i){
+  if(i===BOT)return 'AI 🤖'
+  let same=ids.filter(j=>names[j].toLowerCase()===names[i].toLowerCase())
+  return names[i]+(same.length>1?' #'+(i+1):'')
+}
+function logResults(game,entries){
+  let group=recordGroup(game,ids.length,allowAI),list=records[group]??=[]
+  let best=list[0]?.value??-Infinity,day=new Date().toLocaleDateString('sv-SE')
+  for(let {members,value,result} of entries){
+    let labels=members.map(recordName)
+    let key=JSON.stringify(labels.map(v=>v.toLowerCase()).sort())
+    let previous=list.find(r=>r.key===key)
+    if(game<2){
+      value=(previous?.value||0)+1
+      result=value+(value===1?' seger':' segrar')
+    }
+    if(previous&&previous.value>=value)continue
+    let row={key,name:labels.join(' + '),value,result,day}
+    if(previous)Object.assign(previous,row)
+    else list.push(row)
+  }
+  list.sort((a,b)=>b.value-a.value)
+  return list.length&&list[0].value>best
+}
+function recordRound(){
+  let entries=[]
+  if(g<2)entries.push({members:[order[rank[0]]]})
+  else if(g===2||g===5){
+    for(let k of [0,1]){
+      let n=scores[k],other=scores[1-k]
+      entries.push({members:order.filter((_,i)=>sideOf(i)===k),value:(n-other)*1000+n,result:n+'–'+other})
+    }
+  }else if(vehicle(g)){
+    for(let p of players){
+      let members=ids.length===2?[order[p.i]]:order.slice(2*p.i,2*p.i+2)
+      if(g===4){
+        let n=scores[p.i]
+        entries.push({members,value:n,result:n+(n===1?' ring':' ringar')})
+      }else{
+        let laps=clamp(Math.floor(p.travel/lengthLap*100),0,300)
+        let cs=round((65-max(0,time))*100)
+        entries.push({members,value:laps===300?10000-cs:laps,result:laps===300?
+          (cs/100).toFixed(2).replace('.',',')+' s':(laps/100).toFixed(2).replace('.',',')+' varv'})
+      }
+    }
+  }else for(let p of players){
+    let value=scores[p.i],result=g===8?swimResult(p):g===9?sledResult(p):value+' p'
+    if(g===8&&p.finishAt===null&&p.cuts===6)result=((value-6)/100).toFixed(2).replace('.',',')+' m'
+    if(g===9&&p.finishAt===null)result=(value/10).toFixed(1).replace('.',',')+' m'
+    entries.push({members:[order[p.i]],value,result})
+  }
+  let best=logResults(g,entries)
+  if(!solo&&idx===schedule.length-1)
+    logResults(titles.length+cupType,ids.map(i=>({members:[i],value:points[i],result:points[i]+' p'})))
+  saveRecords()
+  return best
+}
+function openRecords(game){
+  recordView={mode,html:ui.innerHTML}
+  boardSize=ids.length;boardAI=allowAI
+  mode='records';mixer(false);showRecords(game)
+}
+function closeRecords(){
+  mixer(false);mode=recordView.mode;ui.innerHTML=recordView.html;recordView=null
+  if(padUI)markPad(ui.querySelector('.openRecords'))
+}
+function recordText(t){return t.replace(/[&<>]/g,'')}
+function showRecords(game,page=0){
+  boardGame=game;boardPage=page
+  let cup=game>=titles.length
+  let group=recordGroup(game,boardSize,boardAI),list=records[group]||[]
+  let title=cup?cupNames[game-titles.length]+' turnering':titles[game]
+  let metric=cup?'Flest totalpoäng':game<2?'Flest segrar':game===2?'Bäst målskillnad, sedan flest gjorda mål':game===5?'Bäst poängskillnad, sedan flest vunna poäng':
+    game===4?'Flest ringar':game===6||game===7?'Flest poäng':'Snabbast i mål, sedan längst sträcka'
+  let tabs=titles.map((label,j)=>button(label,'showRecords('+j+')',j===game?'chosen':'')).join('')
+  let cups=cupNames.map((label,j)=>button(label,'showRecords('+(titles.length+j)+')',game===titles.length+j?'chosen':'')).join('')
+  let rows=list.slice(page*5,page*5+5).map(r=>{
+    let place=list.findIndex(v=>v.value===r.value)+1
+    return '<div class="recordLine"><b>'+(['🥇','🥈','🥉'][place-1]||place+'.')+'</b><span>'+recordText(r.name)+'</span><small>'+recordText(r.day)+'</small><b>'+recordText(r.result)+'</b></div>'
+  }).join('')
+  let ai=cup&&boardSize%2?button(boardAI?'Med AI':'Utan AI','boardAI=!boardAI;showRecords(boardGame)'):''
+  ui.innerHTML='<section class="records"><h1>🏆 Topplistor</h1><div class="recordTabs">'+tabs+'</div>'+
+    '<div class="row"><small>TURNERING</small>'+cups+'<select aria-label="Antal spelare" onchange="boardSize=+this.value;showRecords(boardGame)">'+
+    opts(seats.slice(1).map(i=>[i+1,(i+1)+' spelare']),boardSize)+'</select>'+ai+'</div>'+
+    '<h2>'+title+'</h2><small>'+metric+'</small><div class="recordRows">'+(rows||'<p>Inga resultat ännu. Spela '+(cup?'en hel turnering':'en runda')+' med '+boardSize+' spelare!</p>')+'</div>'+
+    '<small>'+(recordWarning?'Lagring saknas. Resultaten finns bara kvar till omladdning.':'Sparas lokalt i den här webbläsaren.')+'</small><div>'+
+    button('Tillbaka','closeRecords()','go')+(list.length>5?button('◀','moveRecords(-1)')+' '+(page+1)+' / '+Math.ceil(list.length/5)+' '+button('▶','moveRecords(1)'):'')+
+    (list.length?button('Rensa listan…','confirmRecords()'):'')+'</div></section>'
+}
+function moveRecords(step){
+  let pages=Math.ceil(records[recordGroup(boardGame,boardSize,boardAI)].length/5)
+  showRecords(boardGame,(boardPage+step+pages)%pages)
+}
+function confirmRecords(){
+  mode='clearRecords'
+  ui.innerHTML='<section><h1>Rensa listan?</h1><p>Bara den valda topplistan för '+boardSize+' spelare raderas. Det går inte att ångra.</p>'+
+    go('Avbryt','endClear(false)')+button('Radera','endClear(true)')+'</section>'
+}
+function endClear(remove){
+  if(remove){delete records[recordGroup(boardGame,boardSize,boardAI)];saveRecords()}
+  mode='records';showRecords(boardGame,remove?0:boardPage)
+}
 function finish(w){
   if(ended)return
   if(!highlight&&recent.length>6)highlightAt('Sista sekunderna · '+titles[g],640,360,null)
@@ -1039,19 +1178,20 @@ function finish(w){
     detail=g===3?'<p>Krockar　Blå '+players[0].crashes+'　•　Gul '+players[1].crashes+'</p>':'<p>Blå '+scores[0]+'　–　'+scores[1]+' Gul</p>'
   }
   if(!solo)ids.forEach(i=>points[i]+=gain[i])
+  let newBest=recordRound()
   beep(940,.4)
   for(let i of ids)burst(120+1040*i/(ids.length-1),150,C[i],36)
   let last=idx===schedule.length-1
   let list=individual(g)?rank.map(i=>order[i]):[...ids].sort((a,b)=>gain[b]-gain[a])
   let rows=list.map((i,k)=>'<div class="card">'+(g<2?(k+1)+'. ':'')+nm(i)+(g===9?' · '+sledResult(players[order.indexOf(i)]):g===8?' · '+swimResult(players[order.indexOf(i)]):g>=6?' · '+scores[order.indexOf(i)]+' p':'')+(solo?'':'　<b>+'+gain[i]+'</b> · '+points[i]+' totalt')+'</div>').join('')
   let board=fleet?'<div class="fleetResults">'+fleet.rows+'</div>':'<div class="standings">'+rows+'</div>'
-  show('result','<b>'+titles[g]+'</b><h1>'+title+'</h1>'+detail+board+button('Meny','home()')+(highlight?button('▶ Repris','replayOpen()','watch'):'')+(solo?button('Byt gren','setup(true)')+go('Spela igen','start()'):last?(highlights.size?go('Se höjdpunkterna','montage()'):'')+button('Till prispallen','podium()'):go('Nästa gren','idx++;intro()')))
+  show('result','<b>'+titles[g]+'</b><h1>'+title+'</h1>'+detail+board+button('Meny','home()')+button(newBest?'🏆 Nytt rekord!':'🏆 Topplista','openRecords(g)','openRecords')+(highlight?button('▶ Repris','replayOpen()','watch'):'')+(solo?button('Byt gren','setup(true)')+go('Spela igen','start()'):last?(highlights.size?go('Se höjdpunkterna','montage()'):'')+button('Till prispallen','podium()'):go('Nästa gren','idx++;intro()')))
 }
 function podium(){
   reel=[]
   effect('cheer')
   let list=[...ids].sort((a,b)=>points[b]-points[a])
-  show('podium','<b>NYÅRSKAMPEN 2026</b><h1>Gott nytt år!</h1><div class="standings">'+list.map(i=>'<div class="card">'+(points[i]===points[list[0]]?'🏆 ':1+ids.filter(j=>points[j]>points[i]).length+'. ')+nm(i)+'　'+points[i]+' poäng</div>').join('')+'</div>'+(highlights.size?button('▶ Höjdpunkter','montage()','watch'):'')+go('Spela igen','setup(false)')+button('Meny','home()'))
+  show('podium','<b>NYÅRSKAMPEN 2026</b><h1>Gott nytt år!</h1><div class="standings">'+list.map(i=>'<div class="card">'+(points[i]===points[list[0]]?'🏆 ':1+ids.filter(j=>points[j]>points[i]).length+'. ')+nm(i)+'　'+points[i]+' poäng</div>').join('')+'</div>'+(highlights.size?button('▶ Höjdpunkter','montage()','watch'):'')+button('🏆 Topplista','openRecords(titles.length+cupType)','openRecords')+go('Spela igen','setup(false)')+button('Meny','home()'))
 }
 function wall(p,x=88,y=105,X=1192,Y=661){for(let [k,v,l,h] of [['x','vx',x+p.r,X-p.r],['y','vy',y+p.r,Y-p.r]])if(p[k]<l||p[k]>h){p[k]=clamp(p[k],l,h);p[v]*=-.82}}
 function hit(p,q){let d=dist(p,q)||.1,r=p.r+q.r;if(d>=r)return false;let x=(q.x-p.x)/d,y=(q.y-p.y)/d,j=max(0,(p.vx-q.vx)*x+(p.vy-q.vy)*y),v=j*.94+15
@@ -2645,6 +2785,8 @@ function navAction(key,pad){
   }
   if(key==='back'){
     if(navMixer)mixer(false)
+    else if(mode==='records')closeRecords()
+    else if(mode==='clearRecords')endClear(false)
     else if(mode==='pause')pause()
     else if(mode==='test')ui.querySelector('.go').click()
     else if(mode==='keyboard'){if(listen>=0)stopListening();else closeEditor(false)}

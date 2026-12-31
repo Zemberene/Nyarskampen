@@ -83,6 +83,16 @@ Tabellen visar standardplatserna med delade dosor. Tangenterna står i ordningen
 
 Tryck på Esc för paus. P fungerar också om ingen använder den som speltangent.
 
+## Topplistor
+
+Öppna **Topplistor** i huvudmenyn, efter en gren eller på prispallen. Välj gren eller turneringslängd och antal spelare. Vid udda spelarantal har turneringar med och utan AI egna listor.
+
+- Hal is och Tick tack räknar segrar. Korkboll och Snövolley jämför lagets bästa segermarginal och därefter gjorda mål eller poäng.
+- Äktenskapsprovet, Isvaksracet och Raketsläden jämför sluttider. De som inte nått mål sorteras efter sträcka.
+- Upp som en sol räknar ringar. Paketregn och Discofeber jämför poäng. Turneringar jämför varje spelares bästa slutpoäng.
+
+Använd samma namn nästa gång. Lagrekord följer spelarnas namn även om de byter plats. Resultat sparas i webbläsaren på enheten. Offlinefilen och GitHub Pages har separata listor. **Rensa listan** tar bara bort resultaten i den valda listan efter bekräftelse.
+
 ## Grenar
 
 Alla kan tävla individuellt i Hal is, Tick tack, Paketregn, Discofeber, Isvaksracet och Raketsläden. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
