@@ -89,7 +89,9 @@ Alla kan tävla individuellt i Hal is, Tick tack, Paketregn, Discofeber, Isvaksr
 
 Alla tio grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
 
-I **Raketsläden** har varje spelare en egen kamera bakom släden. Styr i sidled och samla blixtar. Tryck på knappen för raketfart. Då kan du köra genom snögubbar utan att tappa fart. Undvik djupsnön vid kanterna. Först till 1 000 meter vinner.
+I **Raketsläden** tävlar ni utför i 2 350 meter med varsin kamera. Styr fritt i sidled, tryck framåt för extra fart och dra bakåt för att bromsa. Samla blixtar och tryck på knappen för att krossa hinder med raketfart.
+
+Ta de orange ramperna och håll åt sidan i luften för att snurra. Ett helt varv ger raketbränsle vid landning. I istunneln kan du köra på väggarna och i taket. Byt håll efter varje helt varv för att få fler bonusar.
 
 I **Isvaksracet** hugger du upp en isvak med sex knapptryck. Håll sedan in samma knapp och släpp när mätaren är grön. Upprepa tills du simmat 10 meter. Snabbast i mål vinner. Efter 30 sekunder rankas de som är kvar efter hur långt de kommit.
 
