@@ -59,6 +59,7 @@ section:has(.lobby){padding-block:17px}
 .keyMessage button{font-size:18px;padding:8px 14px}
 .testing i,.brief .slot small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .brief .slot small{display:inline-block;vertical-align:bottom;max-width:245px}
+#saveWarning{position:absolute;top:7px;left:8px;color:#ffdf75;background:#101d41;padding:6px;border-radius:8px;pointer-events:none}
 </style>
 <main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" onclick="mute()">Ljud på</button><button onclick="full()">Helskärm</button></div></main>
 <script>
@@ -108,8 +109,7 @@ const binding=j=>own[j>>1]?8+(j>>1):j
 function padMode(k,value){
   if(k<0)own.fill(value)
   else own[k]=value
-  ports=seats.filter(j=>!(j%2&&own[j>>1]))
-  setup(solo)
+  updatePorts();saveParty();setup(solo)
 }
 function padPicker(){
   let mode=own.every(Boolean)?1:own.some(Boolean)?2:0
@@ -203,7 +203,7 @@ function captureKey(e){
 function closeEditor(save){
   if(save){
     bindings=work
-    try{localStorage.setItem(keyStore,JSON.stringify({map:bindings,labels:legends}))}catch{}
+    try{localStorage.setItem(keyStore,JSON.stringify({map:bindings,labels:legends}))}catch{storageNotice()}
   }
   keys={};listen=-1;pending=null;setup(solo)
 }
@@ -213,7 +213,7 @@ function controller(i){
   let b=btn[binding(j)]
   return 'Dosa '+(1+(j>>1))+' · '+(b===-1?'egen':b===4?'L1':b===5?'R1':'K'+b)
 }
-function setSize(n){ids=seats.slice(0,n);setup(solo)}
+function setSize(n){ids=seats.slice(0,n);saveParty();setup(solo)}
 function lineup(j,o){return !individual(j)&&o.length%2?[...o,BOT]:o.slice()}
 const vehicle=j=>j===3||j===4
 const fleetSize=()=>Math.max(2,order.length/2)
@@ -256,14 +256,14 @@ function plan(n){
 function setup(s){
   solo=s
   let size=ids.length,pool=games()
-  let roster=ids.map(i=>'<div class="seat"><input aria-label="Spelare '+(i+1)+'" style="color:'+C[i]+'" maxlength="12" onfocus="this.select()" onchange="rename('+i+',this.value)"><small>'+controller(i)+(ports[i]==null?'':' eller')+'</small><button class="editKeys" onclick="editKeys('+i+')" aria-label="Ändra tangenter för spelare '+(i+1)+'">'+summaryKeys(i)+' <span>✎</span></button></div>').join('')
-  let info=size%2?button(allowAI?'AI i lagspel ✓':'Utan AI','allowAI=!allowAI;setup(solo)'):''
+  let roster=ids.map(i=>'<div class="seat"><input aria-label="Spelare '+(i+1)+'" style="color:'+C[i]+'" maxlength="12" onfocus="this.select()" oninput="rename('+i+',this.value)"><small>'+controller(i)+(ports[i]==null?'':' eller')+'</small><button class="editKeys" onclick="editKeys('+i+')" aria-label="Ändra tangenter för spelare '+(i+1)+'">'+summaryKeys(i)+' <span>✎</span></button></div>').join('')
+  let info=size%2?button(allowAI?'AI i lagspel ✓':'Utan AI','allowAI=!allowAI;saveParty();setup(solo)'):''
   let choices=s?pool.map(j=>button(titles[j],'free('+j+')')).join(''):
     ['Kort','Normal','Lång'].map((t,n)=>button(t+' · '+plan(n).length+' rundor','cup('+n+')',n===1?'go':'')).join('')
   show('setup','<div class="lobby"><h1>Vilka är med?</h1>Spelare　'+seats.slice(1).map(i=>button(i+1,'setSize('+(i+1)+')',size===i+1?'go':'')).join('')+info+
     padPicker()+'<div class="roster">'+roster+'</div><small>'+(own.some(Boolean)?'Egen dosa · vänster spak och L1, R1 eller kryss/A. ':'Delad dosa · varsin spak och axelknapp. ')+'Klicka på tangenterna under ett namn för att ändra dem.</small>'+
     '<p><b>'+pool.length+' grenar</b>　'+(pool.length===7?'Alla kan vara med i varje gren.':'Valda för '+size+' spelare. '+(size%2&&!allowAI?'Bara individuella grenar.':'Alla spelar samtidigt.'))+'</p>'+
-    '<div class="choices">'+choices+'</div>'+button('Tillbaka','home()')+button('Testa kontroller','test()')+'</div>')
+    '<div class="choices">'+choices+'</div>'+button('Tillbaka','home()')+button('Testa kontroller','test()')+button('Återställ namn och dosor…','confirmReset()')+'</div>')
   document.querySelectorAll('.seat input').forEach((el,i)=>el.value=names[i])
 }
 let ready=[],prior=[],connected=[],lost=false
@@ -291,9 +291,52 @@ let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order
 const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
-function show(m,h){mode=m;ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
+function show(m,h){mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
 function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　7 grenar</p></div>'}
-function rename(i,v){names[i]=v.replace(/[&<>]/g,'').trim()||'Spelare '+(i+1)}
+// Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
+const partyStore='nyarskampen.party.v1'
+const initialParty={size:4,allowAI:true,names:names.slice(0,8),own:own.slice(),sel:sel.slice(),axes:axes.slice(),btn:btn.slice(),dead}
+const cleanName=(i,v)=>v.slice(0,12).replace(/[&<>]/g,'').trim()||'Spelare '+(i+1)
+function updatePorts(){ports=seats.filter(j=>!(j%2&&own[j>>1]))}
+function rename(i,v){names[i]=cleanName(i,v);saveParty()}
+function storageNotice(){
+  if(!$('#saveWarning'))$('main').insertAdjacentHTML('beforeend','<small id="saveWarning" role="status">Webbläsaren blockerar lagring. Ändringar gäller bara tills sidan stängs.</small>')
+}
+function saveParty(){
+  try{
+    localStorage.setItem(partyStore,JSON.stringify({size:ids.length,allowAI,names:names.slice(0,8),own,sel,axes,btn,dead}))
+  }catch{storageNotice()}
+}
+function applyParty(data){
+  const valid=(key,check)=>initialParty[key].map((fallback,i)=>{
+    const value=Array.isArray(data[key])?data[key][i]:undefined
+    return check(value,i)?value:fallback
+  })
+  ids=seats.slice(0,Number.isInteger(data.size)&&data.size>=2&&data.size<=8?data.size:4)
+  allowAI=data.allowAI!==false
+  names=[...valid('names',v=>typeof v==='string').map((v,i)=>cleanName(i,v)),'AI']
+  own.splice(0,4,...valid('own',v=>typeof v==='boolean'))
+  updatePorts()
+  sel=valid('sel',(v,i)=>Number.isSafeInteger(v)&&v>=0&&data.sel.indexOf(v)===i)
+  axes=valid('axes',v=>[0,2,4,6].includes(v))
+  btn=valid('btn',(v,i)=>Number.isInteger(v)&&v>=(i<8?0:-1)&&v<=17)
+  dead=Number.isFinite(data.dead)&&data.dead>=.05&&data.dead<=.6?data.dead:initialParty.dead
+  order=ids.slice()
+}
+function restoreParty(){
+  try{
+    let data=JSON.parse(localStorage.getItem(partyStore))
+    if(data&&typeof data==='object')applyParty(data)
+  }catch(e){if(!(e instanceof SyntaxError))storageNotice()}
+}
+function confirmReset(){
+  show('reset','<h1>Återställ namn och dosor?</h1><p>Alla åtta namn och dosinställningar återställs. Spelet börjar med fyra spelare, delade dosor och AI vid udda antal. Dina tangentval finns kvar.</p>'+button('Avbryt','setup(solo)')+go('Återställ','resetParty()'))
+}
+function resetParty(){
+  applyParty(initialParty)
+  try{localStorage.removeItem(partyStore)}catch{storageNotice()}
+  setup(solo)
+}
 function read(){
   try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)}catch{pads=[]}
   let reserved=activePads().map(k=>sel[k])
@@ -312,7 +355,7 @@ function read(){
 }
 function test(){
   back=mode
-  show('test','<div class="testing"><h1>Testa kontroller</h1><small>Tryck en knapp på varje dosa. Prova spakar och tangenter samtidigt.</small><div id="live"></div><div id="config"></div><small>Standard är L1 / R1 (LB / RB). Dödzon</small><input type="range" min="5" max="60" value="'+dead*100+'" oninput="dead=this.value/100"><span id="dz"></span>'+go('Klar',"back==='setup'?setup(solo):back==='pause'?pauseScreen():home()")+'</div>')
+  show('test','<div class="testing"><h1>Testa kontroller</h1><small>Tryck på varje dosa. Om numren ändrats, välj rätt nummer i listan eller välj Auto.</small><div id="live"></div><div id="config"></div><small>Standard är L1 / R1 (LB / RB). Dödzon</small><input type="range" min="5" max="60" value="'+dead*100+'" oninput="dead=this.value/100;saveParty()"><span id="dz"></span>'+go('Klar',"back==='setup'?setup(solo):back==='pause'?pauseScreen():home()")+'</div>')
   config()
 }
 function opts(arr,v){return arr.map(([k,t])=>'<option value="'+k+'" '+(v===k?'selected':'')+'>'+t+'</option>').join('')}
@@ -320,16 +363,16 @@ let padList=''
 function choosePad(k,v){
   let j=sel.indexOf(v)
   if(v>=0&&j>=0)sel[j]=sel[k]
-  sel[k]=v;config()
+  sel[k]=v;saveParty();config()
 }
 function config(){
   padList=pads.map(p=>p.index).join(',')
   $('#config').innerHTML=activePads().map(k=>{
-    return '<div>Dosa '+(k+1)+'<select onchange="choosePad('+k+',+this.value)">'+opts([[-1,'Auto'],...pads.map(p=>[p.index,'#'+p.index]),...(sel[k]>=0&&!pads.some(p=>p.index===sel[k])?[[sel[k],'Saknas']]:[])],sel[k])+'</select>'+
+    return '<div>Dosa '+(k+1)+'<select onchange="choosePad('+k+',+this.value)">'+opts([[-1,'Auto'],...pads.map(p=>[p.index,'#'+p.index]),...(sel[k]>=0&&!pads.some(p=>p.index===sel[k])?[[sel[k],'#'+sel[k]+' saknas']]:[])],sel[k])+'</select>'+
     ports.slice(0,ids.length).filter(j=>(j>>1)===k).map(j=>{
       let slot=binding(j),buttons=Array.from({length:18},(_,a)=>[a,'Knapp '+a])
       if(own[k])buttons.unshift([-1,'L1 / R1 / A'])
-      return '<small> '+(own[k]?'Egen':j%2?'H':'V')+'</small><select onchange="axes['+slot+']=+this.value">'+opts([0,2,4,6].map(a=>[a,'Axel '+a+'–'+(a+1)]),axes[slot])+'</select><select onchange="btn['+slot+']=+this.value">'+opts(buttons,btn[slot])+'</select>'
+      return '<small> '+(own[k]?'Egen':j%2?'H':'V')+'</small><select onchange="axes['+slot+']=+this.value;saveParty()">'+opts([0,2,4,6].map(a=>[a,'Axel '+a+'–'+(a+1)]),axes[slot])+'</select><select onchange="btn['+slot+']=+this.value;saveParty()">'+opts(buttons,btn[slot])+'</select>'
     }).join('')+'</div>'
   }).join('')
 }
@@ -951,5 +994,5 @@ if(mode==='play'){for(let t=d;t>0&&mode==='play';t-=.008)tick(min(t,.008));if(mo
 if(mode==='podium'&&Math.random()<.06)burst(Math.random()*1280,Math.random()*200,C[Math.floor(Math.random()*4)])
 fx=fx.filter(p=>{p.t-=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=530*d;dot(p.x,p.y,max(0,p.t*7),p.f);return p.t>0})
 requestAnimationFrame(frame)}
-home();requestAnimationFrame(frame)
+restoreParty();home();requestAnimationFrame(frame)
 </script></html>

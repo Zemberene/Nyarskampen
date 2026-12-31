@@ -23,11 +23,17 @@ Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kon
 
 Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner igen dem som separata handkontroller. Välj spelarantal innan du öppnar **Testa kontroller**. Kontrollera att varje dosa har ett eget nummer även om namnen är identiska. Vid behov kan du välja nummer, spakpar och knappar manuellt.
 
+## Sparade inställningar
+
+Spelet sparar automatiskt namn för alla åtta platser, spelarantal, AI-val, egna och delade dosor, dosnummer, spakpar, knappar och dödzon i webbläsaren. Namnen stannar i webbläsaren. Webbversionen och offlinefilen har separata inställningar.
+
+Om dosorna ansluts i en annan ordning kan de få nya nummer. Kontrollera då **Testa kontroller** och välj rätt nummer eller **Auto**. Med **Återställ namn och dosor** på namnskärmen återgår ni till fyra spelare och standardinställningarna. Era tangentval finns kvar.
+
 ## Välj egna tangenter
 
 Klicka på tangentgruppen under ett namn. Välj en enskild funktion eller **Spela in alla fem** och tryck på tangenterna i tur och ordning. Om en annan spelare använder samma tangent kan ni byta plats på tangenterna eller välja en annan. Klicka på **Spara** och prova sedan **Testa kontroller** tillsammans.
 
-Valen sparas per spelarplats i webbläsaren om lokal lagring är tillåten. Webbversionen och offlinefilen har separata inställningar. Sifferraden och den numeriska knappsatsen fungerar var för sig.
+Valen sparas per spelarplats i webbläsaren om lokal lagring är tillåten. Sifferraden och den numeriska knappsatsen fungerar var för sig.
 
 Tabellen visar standardplatserna med delade dosor. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
 
