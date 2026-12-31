@@ -23,6 +23,12 @@ Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kon
 
 Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner igen dem som separata handkontroller. Välj spelarantal innan du öppnar **Testa kontroller**. Kontrollera att varje dosa har ett eget nummer även om namnen är identiska. Vid behov kan du välja nummer, spakpar och knappar manuellt.
 
+## Musik och ljudeffekter
+
+Klicka i spelet eller tryck på en tangent för att starta ljudet. Öppna **♫ Ljud** för att justera musik och ljudeffekter var för sig eller stänga av allt. Öppnar du ljudmenyn under en gren pausas spelet. Välj **Klar** och sedan **Fortsätt**.
+
+Menyn och alla sju grenar har varsin instrumentallåt. I Tick tack ökar tempot under rundan och när bomben snart smäller. På prispallen spelas en kort fanfar. Webbläsaren spelar musiken direkt från koden i HTML-filen, även offline. Ljudinställningarna sparas lokalt i webbläsaren.
+
 ## Sparade inställningar
 
 Spelet sparar automatiskt namn för alla åtta platser, spelarantal, AI-val, egna och delade dosor, dosnummer, spakpar, knappar och dödzon i webbläsaren. Namnen stannar i webbläsaren. Webbversionen och offlinefilen har separata inställningar.

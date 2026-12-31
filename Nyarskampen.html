@@ -60,8 +60,20 @@ section:has(.lobby){padding-block:17px}
 .testing i,.brief .slot small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .brief .slot small{display:inline-block;vertical-align:bottom;max-width:245px}
 #saveWarning{position:absolute;top:7px;left:8px;color:#ffdf75;background:#101d41;padding:6px;border-radius:8px;pointer-events:none}
+#mixer{position:absolute;top:76px;right:23px;width:345px;padding:20px 24px;border-radius:22px;background:#172b54;z-index:3}
+#mixer label{display:block;font-size:20px;padding:4px 0}
+#mixer output{float:right;color:#ffd15c}
+#mixer input{padding:0;width:100%;margin:7px 0 15px;box-shadow:none;accent-color:#ffd15c;cursor:pointer}
+#mixer button{font-size:17px;padding:10px 15px;margin:2px}
 </style>
-<main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" onclick="mute()">Ljud på</button><button onclick="full()">Helskärm</button></div></main>
+<main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" aria-expanded="false" aria-controls="mixer" onclick="mixer($('#mixer').hidden)">♫ Ljud</button><button onclick="full()">Helskärm</button></div>
+<section id="mixer" hidden aria-label="Ljudinställningar">
+  <label for="music">Musik <output id="musicPct"></output></label>
+  <input id="music" type="range" min="0" max="100" oninput="setVolume('music',+this.value)">
+  <label for="effects">Ljudeffekter <output id="effectsPct"></output></label>
+  <input id="effects" type="range" min="0" max="100" oninput="setVolume('effects',+this.value)" onchange="beep()">
+  <div class="row"><button id="silence" onclick="setVolume('muted',!mix.muted)">Stäng av allt</button><button class="go" onclick="mixer(false)">Klar</button></div>
+</section></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas').getContext('2d'),ui=$('#ui'),tau=Math.PI*2,{sin,cos,hypot,abs,min,max,round}=Math,clamp=(n,a,b)=>max(a,min(b,n)),C=['#ff647c','#5ecaff','#55ebbd','#ffcd46','#da96ff','#ff995d','#c2ee56','#ff9ed6','#ecefff'],ink='#101d41',milk='#fff8e5',gold='#ffd15c'
 onresize=()=> $('main').style.transform='translate(-50%,-50%) scale('+min(innerWidth/1280,innerHeight/720)+')';onresize()
@@ -78,10 +90,220 @@ at(x,y,a,s);let f=C[i];c.scale(1,.32);dot(0,89,29,'#14204452');c.scale(1,1/.32)
 for(let d of [-1,1]){at(d*23,6,-d*.68);box(-6,-14,12,30,6,ink);c.restore();box(d*12-9,21,18,10,5,'#ff9941',ink)}
 box(-24,-27,48,54,22,'#1b2c52',ink,3);dot(0,7,18,milk);dot(0,-22,20,f,ink);for(let d of [-1,1]){dot(d*8,-7,11,milk);dot(d*8,-8,3,ink);dot(d*8+1,-9,1,'white')}
 box(-6,-3,12,6,3,'#ff922f');box(12,9,10,17,3,f,ink);box(-23,6,46,9,4,f,ink);box(-25,-26,50,10,5,f,ink);dot(0,-43,7,milk,ink);line(-12,-34,-9,-36,'#ffffffaa',4);c.restore()}
-let clock=0,mode='home',fx=[],sound=true,ac
-function beep(h=540,len=.09,wave='sine'){if(!sound||!ac)return;let o=ac.createOscillator(),g=ac.createGain();o.type=wave;o.frequency.value=h;o.frequency.exponentialRampToValueAtTime(h*.6,ac.currentTime+len);g.gain.setValueAtTime(.09,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+len)}
-function unlock(){if(window.AudioContext){ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}}
-document.addEventListener('pointerdown',unlock);function mute(){sound=!sound;$('#snd').textContent=sound?'Ljud på':'Ljud av';beep()}
+let clock=0,mode='home',fx=[],ac
+// Originalmusik. En takt per sträng, åtta åttondelar, punkter är pauser.
+// Siffror och bokstäver anger skalsteg. Bas, ackord och slagverk har sextondelsmönster.
+const tunes=[
+  {name:'Hal is',bpm:116,key:62,voice:'wood',swing:.19,
+   roots:'03140314',bass:'0...4...0...4...',comp:'....x.......x...',kick:'x.......x.......',snare:'....x.......x...',
+   melody:['4.7.9.87','5.8.a.85','6.8.765.','4..6.832','4.79b.97','a.8.53.5','68.9.865','4.6.7...']},
+  {name:'Tick tack',bpm:108,key:57,minor:true,voice:'pulse',swing:0,
+   roots:'00530064',bass:'0.0...0.4.0...0.',comp:'..x.......x..x..',kick:'x.....x.x.......',snare:'....x.......x...',
+   melody:['7..4.7.8','7..4.2..','5..9.8.7','a..8.5..','7.47.8.9','7.47.2..','6.86.a.8','4.64.6..']},
+  {name:'Korkboll',bpm:126,key:60,voice:'horn',swing:0,
+   roots:'04530314',bass:'0..04...7.4..0..',comp:'..x...x...x...x.',kick:'x...x...x...x...',snare:'....x.......x...',
+   melody:['7.7.9b.9','8..64...','5.7.9c.b','a..8.75.','9.97.4.7','a..a.8.7','5.86.5.3','4...68..']},
+  {name:'Äktenskapsprovet',bpm:156,key:52,minor:true,voice:'drive',swing:0,
+   roots:'06530254',bass:'0.0.0.4.0.0.7.4.',comp:'x..x..x...x..x..',kick:'x..x....x.x...x.',snare:'....x.......x...',
+   melody:['b..9bc.b','a8.6.8.a','9.57.9.7','8..53...','79.b.c.b','d.b9.62.','c..b.975','6.46.8..']},
+  {name:'Upp som en sol',bpm:105,key:61,voice:'glass',swing:0,
+   roots:'35041350',bass:'0.....4.7...4...',comp:'x.......x.......',kick:'x.......x..x....',snare:'....x.......x...',
+   melody:['a...8.75','9..7.5..','4.7.b.97','8...6...','58..a.c.','a..8.7..','59..c.b9','7.......']},
+  {name:'Snövolley',bpm:112,key:65,voice:'pan',swing:.09,
+   roots:'03145034',bass:'0.....4...7.4...',comp:'..x...x...x...x.',kick:'x.....x.x..x....',snare:'....x.......x...',
+   melody:['.47.9.87','5..8.a.8','.58.6.53','4.6..8..','.59.c.b9','7..4.2.4','5.8a.875','.64.8...']},
+  {name:'Paketregn',bpm:146,key:63,voice:'reed',swing:.23,
+   roots:'02513410',bass:'0...4...7...4...',comp:'....x.......x...',kick:'x.......x.....x.',snare:'....x.......x...',
+   melody:['279.74.2','468.b.86','579.c975','8..5.31.','358.a8.5','46b.864.','85.31.3.','24.7....']},
+  {name:'Nyårskampen',bpm:118,key:62,voice:'keys',swing:.12,
+   roots:'05143014',bass:'0..04..70.4...7.',comp:'..x...x..x..x...',kick:'x.....x.x...x...',snare:'....x.......x...',
+   melody:['4..79.b9','c.9..7.5','8.5.3.58','6..4.2..','5..8a.c8','9.7..427','5.38.6.5','4..68...']},
+  {name:'Prispallen',bpm:124,key:60,voice:'horn',swing:0,
+   roots:'0340',bass:'0...4...7.......',comp:'x.....x.x.......',kick:'x.......x.......',snare:'....x.......x...',
+   melody:['4.47.9.b','a.8.5.8a','bb.8.46.','7.......']}
+]
+const major=[0,2,4,5,7,9,11],minor=[0,2,3,5,7,8,10]
+let musicBus,effectsBus,noise,waves,part,track=-1,step=0,nextNote=0,intervalId
+const mixKey='nyarskampen.volume.v1'
+let mix={music:38,effects:75,muted:false}
+try{
+  let saved=JSON.parse(localStorage.getItem(mixKey))
+  for(let key of ['music','effects'])if(Number.isFinite(saved?.[key]))mix[key]=clamp(round(saved[key]),0,100)
+  mix.muted=saved?.muted===true
+}catch{}
+function audioGraph(ctx){
+  ac=ctx
+  musicBus=ac.createGain()
+  effectsBus=ac.createGain()
+  musicBus.connect(ac.destination);effectsBus.connect(ac.destination)
+  noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.5),ac.sampleRate)
+  let data=noise.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  waves={}
+  for(let [name,spectrum] of Object.entries({
+    bass:[1,.32,.11,.08],wood:[1,.05,.22,.02,.1],pulse:[1,.04,.35,.01,.17,.01,.08],
+    horn:[1,.65,.41,.25,.19,.09,.06],drive:[1,.48,.39,.33,.2,.17,.1,.07],
+    glass:[1,.14,.02,.19,.03,.03],pan:[1,.47,.02,.14,.03],reed:[1,.05,.48,.06,.12],
+    keys:[1,.32,.14,.05,.07],pad:[1,.23,.09]
+  }))waves[name]=ac.createPeriodicWave(new Float32Array(spectrum.length+1),new Float32Array([0,...spectrum]))
+  applyVolume(true)
+}
+function applyVolume(immediate=false){
+  if(!ac)return
+  for(let [channel,value] of [[musicBus,mix.music],[effectsBus,mix.effects]]){
+    let gain=mix.muted?0:(value/100)**1.5
+    if(immediate)channel.gain.value=gain
+    else channel.gain.setTargetAtTime(gain,ac.currentTime,.015)
+  }
+}
+function beep(h=540,len=.09,wave='sine'){
+  if(!ac||mix.muted||!mix.effects)return
+  let o=ac.createOscillator(),g=ac.createGain(),now=ac.currentTime
+  o.type=wave;o.frequency.value=h;o.frequency.exponentialRampToValueAtTime(h*.6,now+len)
+  g.gain.setValueAtTime(.13,now);g.gain.exponentialRampToValueAtTime(.001,now+len)
+  o.connect(g);g.connect(effectsBus);o.start();o.stop(now+len)
+}
+function note(at,frequency,len,voice,level){
+  let o=ac.createOscillator(),env=ac.createGain()
+  let attack=voice==='horn'?.028:voice==='pad'?.018:.006
+  if(voice==='kick'){
+    o.frequency.setValueAtTime(148,at);o.frequency.exponentialRampToValueAtTime(45,at+.095)
+  }else{
+    o.setPeriodicWave(waves[voice])
+    o.frequency.setValueAtTime(frequency,at)
+  }
+  env.gain.setValueAtTime(0,at)
+  env.gain.linearRampToValueAtTime(level,at+attack)
+  let pluck=['wood','pan','glass','keys','kick'].includes(voice)
+  if(!pluck)env.gain.linearRampToValueAtTime(level*.68,at+len*.64)
+  env.gain.exponentialRampToValueAtTime(.0001,at+len)
+  o.connect(env);env.connect(part);o.start(at);o.stop(at+len+.01)
+}
+function drum(at,hat,accent){
+  let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),env=ac.createGain()
+  src.buffer=noise
+  filter.type=hat?'highpass':'bandpass';filter.frequency.value=hat?6500:1850
+  let len=hat?(accent?.095:.043):.139
+  env.gain.setValueAtTime(hat?(accent?.047:.027):.105,at)
+  env.gain.exponentialRampToValueAtTime(.0001,at+len)
+  src.connect(filter);filter.connect(env);env.connect(part)
+  src.start(at);src.stop(at+len)
+  if(!hat)note(at,192,.085,'wood',.069)
+}
+function playStep(id,n,at,dt){
+  let tune=tunes[id],beat=n%16,bar=Math.floor(n/16)%tune.roots.length
+  let root=+tune.roots[bar],scale=tune.minor?minor:major
+  let hz=(degree,octave=0)=>440*2**((tune.key+12*(octave+Math.floor(degree/7))+scale[degree%7]-69)/12)
+  let alternate=Math.floor(n/128)%2,finale=id===8
+  let t=at+(beat%4===2?tune.swing*dt:0)
+  if(finale&&bar===3){
+    if(beat===0){
+      note(t,hz(0,-2),1.25,'bass',.15)
+      for(let j of [0,2,4,7])note(t,hz(j),1.5,'horn',.094)
+      note(t,0,.26,'kick',.18);drum(t,true,true)
+    }
+    return
+  }
+  if(tune.kick[beat]==='x')note(t,0,.18,'kick',id===4?.11:.165)
+  if(tune.snare[beat]==='x')drum(t,false)
+  if(beat%4===2||((id===3||id===1||alternate)&&beat%4===0))drum(t,true,beat===14)
+  if((bar===7||finale&&bar===2)&&[11,14,15].includes(beat))drum(t,beat===11)
+  let bass=tune.bass[beat]
+  if(bass!=='.')note(t,hz(root+Number(bass),-2),dt*(id===3?1.72:2.7),'bass',.145)
+  if(tune.comp[beat]==='x'){
+    for(let i of [0,2,4])note(t,hz(root+i,-1),dt*(id===4?8:finale?4:1.75),'pad',id===4?.046:.055)
+  }
+  if(id===4||id===1||id===3&&alternate){
+    let degrees=[0,2,4,7,9,7,4,2]
+    if(beat%2===0)note(t,hz(root+degrees[beat/2],id===1?-1:0),dt*2,'glass',.048)
+  }
+  if(beat%2===0){
+    let ch=tune.melody[bar][beat/2]
+    if(ch!=='.'){
+      let deg=parseInt(ch,16)
+      let length=tune.melody[bar][beat/2+1]==='.'?3.5:1.85
+      let level=id===1?.069:finale?.155:.12
+      note(t,hz(deg),dt*length,tune.voice,level)
+      if(finale||alternate&&bar%2===1)note(t,hz(deg,-1),dt*length,'horn',.052)
+      if(id===4||id===7)note(t+3*dt,hz(deg),dt*2.7,'glass',.026)
+    }
+  }
+}
+function currentTune(){
+  if(document.hidden||mode==='pause'||mode==='test'&&back==='pause')return -1
+  if(mode==='play')return count>0?-1:g
+  return mode==='podium'?8:7
+}
+function musicTempo(id){
+  if(id!==1)return tunes[id].bpm
+  let elapsed=1-clamp(time/max(38,9*(ids.length-1)+1),0,1)
+  return 108+elapsed*38+clamp(1-fuse/2.5,0,1)*18
+}
+function changeTune(id){
+  let now=ac.currentTime
+  if(part){
+    let old=part
+    old.gain.cancelScheduledValues(now)
+    old.gain.setTargetAtTime(0,now,.035)
+    setTimeout(()=>old.disconnect(),250)
+  }
+  part=null;track=id;step=0;nextNote=now+.04
+  if(id<0)return
+  part=ac.createGain()
+  part.gain.setValueAtTime(0,now)
+  part.gain.linearRampToValueAtTime(id===1?.75:1,now+.105)
+  part.connect(musicBus)
+}
+// Schemalägg mot ljudklockan så att rytmen är oberoende av bildfrekvensen.
+function scheduleMusic(){
+  if(!ac)return
+  let id=currentTune()
+  if(track!==id)changeTune(id)
+  if(track<0||ac.state!=='running')return
+  let now=ac.currentTime
+  if(nextNote<now)nextNote=now+.01
+  while(nextNote<now+.125){
+    if(track===8&&step>=64)return
+    let dt=15/musicTempo(track)
+    if(!mix.muted&&mix.music)playStep(track,step,nextNote,dt)
+    nextNote+=dt;step++
+  }
+}
+function unlock(){
+  if(!window.AudioContext)return
+  if(!ac){
+    audioGraph(new AudioContext())
+    intervalId=setInterval(scheduleMusic,32)
+  }
+  if(ac.state==='suspended')ac.resume().then(scheduleMusic).catch(()=>{})
+  scheduleMusic()
+}
+function soundControls(){
+  $('#snd').textContent=mix.muted||(!mix.music&&!mix.effects)?'Ljud av':'♫ Ljud'
+  $('#silence').textContent=mix.muted?'Slå på ljud':'Stäng av allt'
+  for(let key of ['music','effects']){
+    $('#'+key).value=mix[key]
+    $('#'+key+'Pct').textContent=mix[key]+' %'
+  }
+}
+function setVolume(key,value){
+  mix[key]=value
+  if(key!=='muted'&&value>0)mix.muted=false
+  applyVolume();soundControls()
+  try{localStorage.setItem(mixKey,JSON.stringify(mix))}catch{storageNotice()}
+}
+function mixer(open){
+  if(open&&mode==='play')pauseScreen()
+  $('#mixer').hidden=!open
+  $('#snd').setAttribute('aria-expanded',String(open))
+  if(!open&&$('#mixer').contains(document.activeElement))document.activeElement.blur()
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#mixer,#snd'))mixer(false)
+  unlock()
+})
+document.addEventListener('visibilitychange',scheduleMusic)
+soundControls()
 function burst(x,y,f,n=22){for(let j=0;j<n;j++){let a=Math.random()*tau,v=Math.random()*340;fx.push({x,y,vx:v*cos(a),vy:v*sin(a),f,t:.25+Math.random()*.6})}}
 let sky=c.createLinearGradient(0,0,0,720);sky.addColorStop(0,'#0c1336');sky.addColorStop(.64,'#473f86');sky.addColorStop(1,'#fc8877')
 function bg(){
@@ -291,7 +513,7 @@ let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order
 const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
-function show(m,h){mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
+function show(m,h){mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
 function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　7 grenar</p></div>'}
 // Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
 const partyStore='nyarskampen.party.v1'
@@ -411,6 +633,7 @@ function brief(){
 function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connected=input.map(v=>v.p);lost=false;show('play','')}}
 function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+instructions()+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
 onkeydown=e=>{
+  if(!$('#mixer').hidden&&e.code==='Escape'){e.preventDefault();mixer(false);return}
   if(e.target.tagName==='INPUT')return
   if(mode==='keyboard'){
     if(listen>=0||e.code==='Escape'){
