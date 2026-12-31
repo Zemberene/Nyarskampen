@@ -135,13 +135,21 @@ function audioGraph(ctx){
   ac=ctx
   musicBus=ac.createGain()
   effectsBus=ac.createGain()
-  musicBus.connect(ac.destination);effectsBus.connect(ac.destination)
+  musicBus.connect(ac.destination)
+  let limiter=ac.createDynamicsCompressor()
+  limiter.threshold.value=-12;limiter.knee.value=9;limiter.ratio.value=5
+  limiter.attack.value=.004;limiter.release.value=.15
+  effectsBus.connect(limiter);limiter.connect(ac.destination)
+  airNoise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate)
+  let air=airNoise.getChannelData(0)
+  for(let i=0;i<air.length;i++)air[i]=Math.random()*2-1
+  resetStage()
   noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.5),ac.sampleRate)
   let data=noise.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   waves={}
   for(let [name,spectrum] of Object.entries({
-    bass:[1,.32,.11,.08],wood:[1,.05,.22,.02,.1],pulse:[1,.04,.35,.01,.17,.01,.08],
+    engine:[.68,.37,1,.19,.52,.33,.13,.16,.08,.09,.06,.05],bass:[1,.32,.11,.08],wood:[1,.05,.22,.02,.1],pulse:[1,.04,.35,.01,.17,.01,.08],
     horn:[1,.65,.41,.25,.19,.09,.06],drive:[1,.48,.39,.33,.2,.17,.1,.07],
     glass:[1,.14,.02,.19,.03,.03],pan:[1,.47,.02,.14,.03],reed:[1,.05,.48,.06,.12],
     keys:[1,.32,.14,.05,.07],pad:[1,.23,.09]
@@ -162,6 +170,190 @@ function beep(h=540,len=.09,wave='sine'){
   o.type=wave;o.frequency.value=h;o.frequency.exponentialRampToValueAtTime(h*.6,now+len)
   g.gain.setValueAtTime(.13,now);g.gain.exponentialRampToValueAtTime(.001,now+len)
   o.connect(g);g.connect(effectsBus);o.start();o.stop(now+len)
+}
+// Ljudeffekter. Kort spärr per ljudtyp hindrar täta fysikkontakter från att smattra.
+let fxStage,engineVoices=[],lastFx=new Map(),airNoise
+function resetStage(){
+  if(!ac)return
+  let t=ac.currentTime
+  for(let voice of engineVoices)for(let source of voice.sources)source.stop(t+.09)
+  engineVoices=[]
+  if(fxStage){
+    let old=fxStage
+    old.gain.setTargetAtTime(0,t,.016)
+    setTimeout(()=>old.disconnect(),130)
+  }
+  fxStage=ac.createGain()
+  fxStage.connect(effectsBus)
+  lastFx.clear()
+}
+function placeSound(x){
+  let pan=ac.createStereoPanner()
+  pan.pan.value=clamp((x-640)/940,-.65,.65)
+  pan.connect(fxStage)
+  return pan
+}
+function effect(kind,x=640,strength=1){
+  if(!ac||mix.muted||!mix.effects||document.hidden)return
+  let now=ac.currentTime
+  let gap=({net:.23,slide:.12,smash:.14,crash:.17,jump:.09,cheer:.65,tick:.08})[kind]??.065
+  if(now-(lastFx.get(kind)??-1)<gap)return
+  lastFx.set(kind,now)
+  let out=placeSound(x)
+  function envelope(src,at,duration,level,attack,hold){
+    let env=ac.createGain()
+    env.gain.setValueAtTime(0,at)
+    env.gain.linearRampToValueAtTime(level,at+attack)
+    if(hold>attack)env.gain.linearRampToValueAtTime(level*.72,at+hold)
+    env.gain.exponentialRampToValueAtTime(.0001,at+duration)
+    src.connect(env);env.connect(out)
+  }
+  function tone(from,to,len,level,delay=0,wave='sine',hold=.01){
+    let o=ac.createOscillator(),t=now+delay
+    o.type=wave;o.frequency.setValueAtTime(from,t)
+    o.frequency.exponentialRampToValueAtTime(to,t+len)
+    envelope(o,t,len,level,.004,hold)
+    o.start(t);o.stop(t+len+.01)
+  }
+  function rush(from,to,len,level,delay=0,attack=.005,hold=0,q=.8){
+    let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),t=now+delay
+    src.buffer=airNoise;src.loop=true
+    filter.type='bandpass';filter.Q.value=q
+    filter.frequency.setValueAtTime(from,t);filter.frequency.exponentialRampToValueAtTime(to,t+len)
+    src.connect(filter);envelope(filter,t,len,level,attack,hold)
+    src.start(t,Math.random()*1.8);src.stop(t+len+.01)
+  }
+  switch(kind){
+    case 'cheer':
+      // Ett böljande publikbrus med rop, vissling och spridda handklapp.
+      rush(480,1040,1.98,.32,0,.19,.86)
+      rush(1190,690,1.72,.24,.08,.23,.69)
+      rush(2800,1600,1.42,.09,.04,.16,.74)
+      for(let j=0;j<14;j++){
+        let f=240+Math.random()*210,delay=Math.random()*.32
+        tone(f,f*(1.12+Math.random()*.65),.44+Math.random()*.58,.017,delay,'triangle',.24)
+      }
+      for(let j=0;j<23;j++)rush(1720,940,.076,.085,.14+j*.047+Math.random()*.045)
+      tone(1540,1980,.32,.022,.28,'sine',.17)
+      tone(1960,1340,.28,.021,.59,'sine',.09)
+      break
+    case 'splash':
+      rush(650,4300,.67,.29,0,.025,.13)
+      rush(1800,390,.54,.22,.07,.07,.16)
+      tone(215,58,.28,.14)
+      for(let j=0;j<7;j++){
+        let f=280+Math.random()*500
+        tone(f,f*1.72,.107,.041,.09+j*.056)
+      }
+      break
+    case 'slide':rush(750,4100,.25,.13,0,.048,.067);break
+    case 'dash':rush(2200,320,.24,.18,0,.026,.057);tone(300,85,.16,.059);break
+    case 'bump':
+      tone(190,74,.15,.13*strength,0,'triangle')
+      rush(1200,470,.13,.115*strength)
+      break
+    case 'tick':tone(880*strength,530*strength,.081,.135,0,'triangle');rush(4500,1600,.052,.14);break
+    case 'pass':tone(360,820,.135,.11);tone(740,1080,.145,.082,.07);break
+    case 'boom':
+      rush(1700,75,.94,.37,0,.008,.105)
+      tone(144,37,.62,.22,0,'triangle',.068)
+      for(let j=0;j<5;j++)rush(2700,460,.19,.094,.1+j*.05)
+      break
+    case 'kick':
+      tone(168,55,.19,.2);rush(1580,310,.105,.17)
+      tone(270,176,.087,.05,.01,'triangle')
+      break
+    case 'crash':
+      tone(120,49,.31,.16,0,'triangle')
+      rush(2400,290,.37,.31)
+      for(let j=0;j<4;j++)tone(470+j*195,230+j*75,.16,.041,.03*j,'triangle')
+      break
+    case 'ring':
+      for(let j of [0,1,2])tone(700*(1+j*.5),705*(1+j*.5),.38,.078,j*.061)
+      break
+    case 'jump':tone(230,645,.18,.072,0,'triangle',.056);break
+    case 'net':tone(175,90,.23,.089,0,'triangle');rush(2550,760,.17,.086);break
+    case 'smash':
+      tone(295,119,.165,.141*strength)
+      rush(3800,1030,.12,.19*strength)
+      tone(483,310,.09,.041)
+      break
+    case 'freeze':
+      rush(3500,1100,.41,.13)
+      for(let j=0;j<4;j++)tone(1800-j*330,1160-j*220,.22,.052,.045*j)
+      break
+    case 'gift':
+      rush(3700,1800,.13,.082)
+      tone(512,975,.145,.106,0,'triangle',.043)
+      if(strength>1){tone(1040,1060,.26,.087,.077);tone(1560,1570,.42,.069,.154)}
+      break
+  }
+}
+// En kontinuerlig ljudkälla per fordon. Ändra tonhöjd och nivå mjukt.
+function motor(id,t){
+  let pan=placeSound(640),sources=[]
+  function layer(wave,freq,q){
+    let src,tail,pitch
+    if(wave==='air'){
+      src=ac.createBufferSource();src.buffer=airNoise;src.loop=true
+      tail=ac.createBiquadFilter();tail.type='bandpass';tail.Q.value=q
+      src.connect(tail);pitch=tail.frequency
+    }else{
+      src=ac.createOscillator()
+      src.setPeriodicWave(waves[wave])
+      pitch=src.frequency;tail=src
+    }
+    sources.push(src)
+    let vol=ac.createGain()
+    vol.gain.value=0;pitch.value=freq
+    tail.connect(vol);vol.connect(pan)
+    src.start(t)
+    return (hz,level,now)=>{
+      pitch.setTargetAtTime(hz,now,.046)
+      vol.gain.setTargetAtTime(level,now,.032)
+    }
+  }
+  if(id===4){
+    let jet=layer('air',400,.65),flame=layer('air',1600,1.1),hum=layer('bass',85)
+    return {sources,update(p,now,k){
+      let power=(p.thrust||0)/2
+      pan.pan.setTargetAtTime((p.x-640)/1000,now,.07)
+      jet(350+power*280,.125*power*k,now)
+      flame(1350+power*600,.049*power*k,now)
+      hum(64+p.i*3+power*47,.029*power*k,now)
+    }}
+  }
+  let motorTone=layer('engine',54),body=layer('bass',60),road=layer('air',400,.85)
+  let tyre=layer('air',1200,12),squeal=layer('glass',1200)
+  return {sources,update(p,now,k){
+    let speed=abs(p.speed),throttle=p.gas&&p.bump<.22?1:0
+    let rpm=46+p.i*3+speed*.28+throttle*17
+    if(speed>200)rpm-=23
+    if(speed>375)rpm-=26
+    let load=.27+throttle*.47+speed/1700
+    let slip=clamp((abs(p.steer)*speed-193)/168,0,1)
+    if(p.brake&&p.speed>45)slip=max(slip,min(1,p.speed/205))
+    let shriek=1090+85*p.i+speed*.69+45*sin(33*now+p.i)
+    pan.pan.setTargetAtTime((p.x-640)/1000,now,.08)
+    motorTone(rpm+1.6*sin(now*25+p.i),.091*load*k,now)
+    body(rpm*1.013,.048*load*k,now)
+    road(270+speed*2,.067*speed/520*k,now)
+    tyre(shriek,.19*slip*k,now)
+    squeal(shriek*.91,.039*slip*k,now)
+  }}
+}
+function driveSound(){
+  if(!ac)return
+  let active=mode==='play'&&count<=0&&vehicle(g)&&!mix.muted&&mix.effects&&!document.hidden
+  if(!active){
+    if(engineVoices.length)resetStage()
+    return
+  }
+  let t=ac.currentTime,k=1/Math.sqrt(players.length)
+  for(let p of players){
+    let voice=engineVoices[p.i]??=motor(g,t)
+    voice.update(p,t,k)
+  }
 }
 function note(at,frequency,len,voice,level){
   let o=ac.createOscillator(),env=ac.createGain()
@@ -273,7 +465,7 @@ function unlock(){
   if(!window.AudioContext)return
   if(!ac){
     audioGraph(new AudioContext())
-    intervalId=setInterval(scheduleMusic,32)
+    intervalId=setInterval(()=>{scheduleMusic();driveSound()},32)
   }
   if(ac.state==='suspended')ac.resume().then(scheduleMusic).catch(()=>{})
   scheduleMusic()
@@ -302,7 +494,7 @@ document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#mixer,#snd'))mixer(false)
   unlock()
 })
-document.addEventListener('visibilitychange',scheduleMusic)
+document.addEventListener('visibilitychange',()=>{scheduleMusic();if(document.hidden)resetStage()})
 soundControls()
 function burst(x,y,f,n=22){for(let j=0;j<n;j++){let a=Math.random()*tau,v=Math.random()*340;fx.push({x,y,vx:v*cos(a),vy:v*sin(a),f,t:.25+Math.random()*.6})}}
 let sky=c.createLinearGradient(0,0,0,720);sky.addColorStop(0,'#0c1336');sky.addColorStop(.64,'#473f86');sky.addColorStop(1,'#fc8877')
@@ -513,7 +705,7 @@ let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order
 const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
-function show(m,h){mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
+function show(m,h){if(m==='pause'||m==='play'||m==='home'||(mode==='play'&&vehicle(g)))resetStage();mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
 function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　7 grenar</p></div>'}
 // Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
 const partyStore='nyarskampen.party.v1'
@@ -759,6 +951,7 @@ function finish(w){
   show('result','<b>'+titles[g]+'</b><h1>'+title+'</h1>'+detail+board+button('Meny','home()')+(solo?button('Byt gren','setup(true)')+go('Spela igen','start()'):last?go('Till prispallen','podium()'):go('Nästa gren','idx++;intro()')))
 }
 function podium(){
+  effect('cheer')
   let list=[...ids].sort((a,b)=>points[b]-points[a])
   show('podium','<b>NYÅRSKAMPEN 2026</b><h1>Gott nytt år!</h1><div class="standings">'+list.map(i=>'<div class="card">'+(points[i]===points[list[0]]?'🏆 ':1+ids.filter(j=>points[j]>points[i]).length+'. ')+nm(i)+'　'+points[i]+' poäng</div>').join('')+'</div>'+go('Spela igen','setup(false)')+button('Meny','home()'))
 }
@@ -766,9 +959,10 @@ function wall(p,x=88,y=105,X=1192,Y=661){for(let [k,v,l,h] of [['x','vx',x+p.r,X
 function hit(p,q){let d=dist(p,q)||.1,r=p.r+q.r;if(d>=r)return false;let x=(q.x-p.x)/d,y=(q.y-p.y)/d,j=max(0,(p.vx-q.vx)*x+(p.vy-q.vy)*y),v=j*.94+15
 if(g===2&&q===ball)v+=100+(p.cd>.91?155:0)
 for(let [a,m] of [[p,-1],[q,1]]){a.x+=x*m*(r-d)/2;a.y+=y*m*(r-d)/2;a.vx+=x*m*v*(q===ball&&m<0?.36:1);a.vy+=y*m*v*(q===ball&&m<0?.36:1)}
-if(j>145){beep(180,.07);burst((p.x+q.x)/2,(p.y+q.y)/2,milk,7)}return true}
+if(g===2&&q===ball&&v>150)effect('kick',q.x)
+if(j>145){if(q!==ball)effect('bump',(p.x+q.x)/2,min(1.25,j/280));burst((p.x+q.x)/2,(p.y+q.y)/2,milk,7)}return true}
 function move(p,d){let h=max(1,hypot(p.vx,p.vy)/880);p.vx/=h;p.vy/=h;p.x+=d*p.vx;p.y+=d*p.vy}
-function out(p){message=names[order[p.i]]+(g?' åkte ut!':' tog ett dopp!');flash=1.25;rank.unshift(p.i);p.dead=true;burst(p.x,p.y,C[order[p.i]],38);beep(100,.36,'triangle');if(rank.length===ids.length-1)finish()}
+function out(p){message=names[order[p.i]]+(g?' åkte ut!':' tog ett dopp!');flash=1.25;rank.unshift(p.i);p.dead=true;burst(p.x,p.y,C[order[p.i]],38);effect(g?'boom':'splash',p.x);if(rank.length===ids.length-1)finish()}
 function score(){if(g===4&&players.length>2){finish();return}finish(scores[0]===scores[1]?-1:+(scores[1]>scores[0]))}
 function tick(d){
 if(count>0){count-=d;if(Math.ceil(count)!==oldtick){oldtick=Math.ceil(count);beep(oldtick?450:980,.16)}return}
@@ -794,13 +988,13 @@ radius=max(44,292-(42-time)*6.6)
 let alive=players.filter(p=>!p.dead)
 for(let p of alive){let v=input[seatFor(p.i)],drag=g===0?1.12:4.7,acc=g===0?475:1330;p.cd-=d
 p.vx+=(v.x*acc-p.vx*drag)*d;p.vy+=(v.y*acc-p.vy*drag)*d
-if(v.b&&p.cd<=0){let a=hypot(v.x,v.y)>.2?Math.atan2(v.y,v.x):Math.atan2(380-p.y,640-p.x);p.vx+=cos(a)*510;p.vy+=sin(a)*510;p.cd=1.1;burst(p.x,p.y,C[order[p.i]],11);beep(330)}
+if(v.b&&p.cd<=0){let a=hypot(v.x,v.y)>.2?Math.atan2(v.y,v.x):Math.atan2(380-p.y,640-p.x);p.vx+=cos(a)*510;p.vy+=sin(a)*510;p.cd=1.1;burst(p.x,p.y,C[order[p.i]],11);effect(g?'dash':'slide',p.x)}
 move(p,d);if(g)wall(p)}
-for(let p of alive)for(let q of alive)if(q.i>p.i&&hit(p,q)&&g===1&&lock<=0&&(holder===p.i||holder===q.i)){holder=p.i===holder?q.i:p.i;lock=.78;burst(players[holder].x,players[holder].y,gold,18);beep(800)}
+for(let p of alive)for(let q of alive)if(q.i>p.i&&hit(p,q)&&g===1&&lock<=0&&(holder===p.i||holder===q.i)){holder=p.i===holder?q.i:p.i;lock=.78;burst(players[holder].x,players[holder].y,gold,18);effect('pass',players[holder].x)}
 if(!g){for(let p of alive)if(hypot(p.x-640,p.y-380)>radius+9&&!ended)out(p)}
-if(g===1){let old=Math.ceil(fuse*(fuse<2?4:1));fuse-=d;if(old!==Math.ceil(fuse*(fuse<2?4:1)))beep(fuse<2?980:610,.06,'triangle');if(fuse<=0){out(players[holder]);if(ended)return;let survivors=alive.filter(p=>!p.dead);holder=survivors[Math.floor(Math.random()*survivors.length)].i;fuse=5+Math.random()*4;lock=.7}}
+if(g===1){let old=Math.ceil(fuse*(fuse<2?4:1));fuse-=d;if(old!==Math.ceil(fuse*(fuse<2?4:1)))effect('tick',players[holder].x,fuse<2?1.44:1);if(fuse<=0){out(players[holder]);if(ended)return;let survivors=alive.filter(p=>!p.dead);holder=survivors[Math.floor(Math.random()*survivors.length)].i;fuse=5+Math.random()*4;lock=.7}}
 if(g===2){for(let p of alive)hit(p,ball);ball.vx*=1-.56*d;ball.vy*=1-.56*d;move(ball,d)
-if(abs(ball.y-383)<96&&(ball.x<111||ball.x>1169)){message=ball.x<640?'GULT MÅL!':'BLÅTT MÅL!';scores[+(ball.x<640)]++;burst(ball.x,ball.y,gold,55);beep(980,.38);goal=1.3;Object.assign(ball,{x:640,y:383,vx:0,vy:0});players.forEach(kickoff);trails=[]}wall(ball)}
+if(abs(ball.y-383)<96&&(ball.x<111||ball.x>1169)){message=ball.x<640?'GULT MÅL!':'BLÅTT MÅL!';scores[+(ball.x<640)]++;burst(ball.x,ball.y,gold,55);effect('cheer');goal=1.3;Object.assign(ball,{x:640,y:383,vx:0,vy:0});players.forEach(kickoff);trails=[]}wall(ball)}
 }
 if(time<=0&&!ended){if(g<2||g===6)finish();else{if(g===3)raceFinish();else score()}}}
 // Samma mjuka mittlinje används för räcken, körsträcka och vägskyltar.
@@ -861,7 +1055,7 @@ function race(d){
       let impact=side*(p.vy*cos(q.a)-p.vx*sin(q.a))
       if(impact>0){
         if(p.bump<=0&&abs(p.speed)>120){
-          p.crashes++;p.bump=.76;burst(p.x,p.y,gold,16);beep(105,.2,'triangle')
+          p.crashes++;p.bump=.76;burst(p.x,p.y,gold,16);effect('crash',p.x)
           p.speed*=.23
         }
         // Hjälp styrande förare loss, men låt inte räcket köra bilen.
@@ -893,9 +1087,9 @@ function rocket(d){
 let [x,y]=rings[ring%rings.length]
 let caught=[]
 for(let p of players){p.glow=max(0,(p.glow||0)-d);let single=ids.length===2,l=+controlsFor(p.i,0).b,r=+controlsFor(p.i,1).b;p.a+=((single?controlsFor(p.i,0).x*.76:(l-r)*1.12)-p.a)*d*5
-p.vx+=(sin(p.a)*(l+r)*860-p.vx*1.9)*d;p.vy+=(460-cos(p.a)*(l+r)*440-p.vy*.9)*d;move(p,d);wall(p)
+p.thrust=l+r;p.vx+=(sin(p.a)*(l+r)*860-p.vx*1.9)*d;p.vy+=(460-cos(p.a)*(l+r)*440-p.vy*.9)*d;move(p,d);wall(p)
 if(hypot(p.x-x,p.y-y)<65)caught.push(p)}
-if(caught.length){for(let p of caught){scores[p.i]++;p.glow=.48;}ring++;burst(x,y,gold,32);beep(1140,.2)}
+if(caught.length){for(let p of caught){scores[p.i]++;p.glow=.48;}ring++;burst(x,y,gold,32);effect('ring',x)}
 vehicleContacts()}
 let trackCache
 function drawRoad(){
@@ -971,7 +1165,7 @@ function volley(d){
     let u=input[seatFor(p.i)]
     p.vx+=(u.x*(ids.length===2?515:440)-p.vx)*14*d
     p.x=clamp(p.x+p.vx*d,sideOf(p.i)?684:115,sideOf(p.i)?1165:596)
-    if(u.b&&!p.held&&p.y>=575){p.vy=-735;beep(370,.09)}
+    if(u.b&&!p.held&&p.y>=575){p.vy=-735;effect('jump',p.x)}
     p.held=u.b
     p.vy+=1770*d;p.y+=p.vy*d
     if(p.y>=575){p.y=575;p.vy=0}
@@ -991,7 +1185,7 @@ function volley(d){
   if(abs(b.x-640)<31&&b.y>385){
     if(b.y<396&&b.vy>0){b.y=385;b.vy*=-.65}
     else{b.x=b.x<640?609:671;b.vx*=-.66}
-    beep(170,.08)
+    effect('net')
   }
   if(b.vy>0){
     // Lämna luckor mellan fyra stillastående försvarare.
@@ -1004,13 +1198,13 @@ function volley(d){
       let apex=jump?max(133,b.y-177):max(128,177-min(44,rally*4))
       b.vy=-Math.sqrt(1960*max(30,b.y-apex))
       b.vx=(target-b.x)/((Math.sqrt(1960*(510-apex))-b.vy)/980)
-      rally++;burst(b.x,b.y,jump?gold:milk,14);beep(jump?840:530,.13)
+      rally++;burst(b.x,b.y,jump?gold:milk,14);effect('smash',b.x,jump?1.3:.85)
     }
   }
   if(b.y>=floorY-b.r){
     let winner=+(b.x<640)
     scores[winner]++;message=winner?'GUL POÄNG!':'BLÅ POÄNG!'
-    burst(b.x,floorY,team[winner],42);beep(980,.25);if(scores[winner]>=9){finish(winner);return}
+    burst(b.x,floorY,team[winner],42);effect('cheer');if(scores[winner]>=9){finish(winner);return}
     goal=.95;serve()
   }
 }
@@ -1071,7 +1265,7 @@ function packages(d){
     p.cd-=d;p.stun-=d;p.pop-=d
     if(p.stun>0)continue
     if(v.b&&p.cd<=0&&abs(v.x)>.2){
-      p.cd=1.15;p.vx=Math.sign(v.x)*995;beep(330,.08);burst(p.x,p.y,C[order[p.i]],8)
+      p.cd=1.15;p.vx=Math.sign(v.x)*995;effect('dash',p.x);burst(p.x,p.y,C[order[p.i]],8)
     }
     if(p.cd<.99)p.vx+=(v.x*370-p.vx)*15*d
     p.x=clamp(p.x+p.vx*d,106,1174)
@@ -1089,8 +1283,8 @@ function packages(d){
     let p=players.filter(p=>p.stun<=0&&hypot(a.x-p.x,a.y-p.y+25)<54)
       .sort((p,q)=>abs(p.x-a.x)-abs(q.x-a.x))[0]
     if(p){
-      if(a.kind<0){p.stun=.82;p.vx=0;beep(112,.25)}
-      else{scores[p.i]+=a.kind;beep(a.kind===3?1120:695,.16)}
+      if(a.kind<0){p.stun=.82;p.vx=0;effect('freeze',p.x)}
+      else{scores[p.i]+=a.kind;effect('gift',p.x,a.kind)}
       p.pop=.62;p.label=a.kind<0?'Brrr!':'+'+a.kind
       burst(a.x,a.y,a.kind<0?milk:gold,22);a.y=999
     }else if(a.y>=604)burst(a.x,604,milk,7)

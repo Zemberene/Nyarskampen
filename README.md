@@ -29,6 +29,8 @@ Klicka i spelet eller tryck på en tangent för att starta ljudet. Öppna **♫ 
 
 Menyn och alla sju grenar har varsin instrumentallåt. I Tick tack ökar tempot under rundan och när bomben snart smäller. På prispallen spelas en kort fanfar. Webbläsaren spelar musiken direkt från koden i HTML-filen, även offline. Ljudinställningarna sparas lokalt i webbläsaren.
 
+Under **Ljudeffekter** justeras även motorvarv, däckskrik, raketmotorer och publikjubel. Motorerna följer gaspådrag och styrning. Alla effekter fungerar offline.
+
 ## Sparade inställningar
 
 Spelet sparar automatiskt namn för alla åtta platser, spelarantal, AI-val, egna och delade dosor, dosnummer, spakpar, knappar och dödzon i webbläsaren. Namnen stannar i webbläsaren. Webbversionen och offlinefilen har separata inställningar.
