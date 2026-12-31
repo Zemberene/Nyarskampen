@@ -91,6 +91,8 @@ Alla tio grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I K
 
 I **Raketsläden** tävlar ni utför i 2 350 meter med varsin 3D-kamera. Den följer släden framåt och håller horisonten upprätt även när du kör i taket. Styr fritt i sidled, tryck framåt för extra fart och dra bakåt för att bromsa. Samla blixtar och tryck på knappen för att krossa hinder med raketfart.
 
+Fjällsluttningen är upp till 96 meter bred. Du kan lämna spåret vid de röda pinnarna och hitta hopp och blixtar bland granarna. Se upp för stammarna! Släden får mer fart i branta partier. Dalen smalnar av före tunneln och målet.
+
 Spelet ritar banan med WebGL. Om WebGL saknas ritas samma 3D-modeller direkt på Canvas, vilket kan ge lägre bildfrekvens. Båda lägena fungerar offline.
 
 Ta de orange ramperna och håll åt sidan i luften för att snurra. Ett helt varv ger raketbränsle vid landning. I istunneln kan du köra på väggarna och i taket. Byt håll efter varje helt varv för att få fler bonusar.
