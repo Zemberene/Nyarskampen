@@ -71,6 +71,12 @@ section:has(.lobby){padding-block:17px}
 .replayBar input{width:440px;margin:0;padding:0;accent-color:#ffd15c;box-shadow:none;cursor:pointer}
 .replayToggle{width:118px}
 .replaySpeed{width:90px}
+.letters{display:grid;grid-template-columns:repeat(10,1fr);margin:14px auto;width:780px}
+.letters button{padding:10px 0;font-size:25px}
+#draftName{font-size:38px;letter-spacing:2px}
+.padFocus{outline:4px solid #82ffed;outline-offset:3px;box-shadow:0 0 22px #41ffe080!important;position:relative;z-index:2}
+.padFocus.padEdit{outline-color:#ffcf54;background-color:#52356c;accent-color:#ffcf54}
+.padGuide{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#101c3bf5;border-radius:20px;padding:10px 24px;font-size:19px}
 </style>
 <main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" aria-expanded="false" aria-controls="mixer" onclick="mixer($('#mixer').hidden)">♫ Ljud</button><button onclick="full()">Helskärm</button></div>
 <section id="mixer" hidden aria-label="Ljudinställningar">
@@ -697,6 +703,7 @@ function setup(s){
 let ready=[],prior=[],connected=[],lost=false
 function checkControls(){
   const current=input.map(v=>v.p)
+  if(!$('#mixer').hidden){prior=input.map(v=>v.b);return}
   if(mode==='play'){
     if(connected.some((v,i)=>v!=null&&v!==current[i])){
       lost=true;pauseScreen()
@@ -720,7 +727,7 @@ const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en so
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.','Styr in i ljuscirkeln! Du får en poäng varje halvsekund i ljuset. Tryck på knappen för att tackla bort andra. Utan styrning rusar du mot ljuset. Dubbla poäng sista tio sekunderna!']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
 function show(m,h){if(mode==='result'&&m!=='replay')clearReplay();if(m==='pause'||m==='play'||m==='home'||(mode==='play'&&vehicle(g)))resetStage();mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
-function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　8 grenar</p></div>'}
+function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　8 grenar</p></div><div class="padGuide">✚ Spak eller styrkors　 <b>A / ×</b> Välj　 <b>B / ○</b> Tillbaka　 <b>Y / △</b> Ljud　 <b>Start</b> Paus</div>'}
 // Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
 const partyStore='nyarskampen.party.v1'
 const initialParty={size:4,allowAI:true,names:names.slice(0,8),own:own.slice(),sel:sel.slice(),axes:axes.slice(),btn:btn.slice(),dead}
@@ -1623,7 +1630,174 @@ if(count>0||goal>0){
 }
 txt(ids.length===2&&g===3?'Styr och gasa själv   •   Släpp före orange pilar   •   Spak bakåt bromsar':ids.length===2&&g===4?'Styr i sidled   •   Håll knappen för lyft':g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med knappen':g===7?(time<=10?'★ DUBBLA POÄNG ★   •   Håll dig i ljuset!':'Stå i ljuset   •   Tackla med knappen   •   Dubbelt sista 10 s'):g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'Gasaren håller sin knapp   •   Släpp före orange pilar   •   Spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll lagets båda knappar för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
 let lastFrame=performance.now()
-function frame(now){let d=min(.06,(now-lastFrame)/1000);lastFrame=now;clock+=d;read();checkControls();bg()
+let nameSeat,draftName,replaceName
+function editName(i){
+  nameSeat=i;draftName=names[i];replaceName=true
+  show('name','<h1>Namn för spelare '+(i+1)+'</h1><div id="draftName"></div>'+
+    '<div class="letters">'+[...'ABCDEFGHIJ KLMNOPQRST UVWXYZÅÄÖ- 1234567890'.replaceAll(' ','')].map(ch=>button(ch,"typeLetter('"+ch+"')")).join('')+'</div>'+
+    button('Avbryt','endName(false)')+button('Mellanslag',"typeLetter(' ')")+button('⌫ Radera','eraseLetter()')+go('Spara','endName(true)')+
+    '<p>A / × skriver　 •　 X / □ raderar　 •　 Start sparar</p>')
+  updateName()
+}
+function updateName(){
+  let el=$('#draftName')
+  el.style.color=C[nameSeat];el.textContent=replaceName?'‹ '+draftName+' ›':draftName+'▏'
+  for(let key of ui.querySelectorAll('.letters button')){
+    let ch=key.textContent
+    key.textContent=replaceName||!draftName||/[ -]$/.test(draftName)?ch.toUpperCase():ch.toLowerCase()
+  }
+}
+function typeLetter(ch){
+  if(replaceName)draftName=''
+  replaceName=false
+  if(draftName.length<12)draftName+=!draftName||/[ -]$/.test(draftName)?ch:ch.toLowerCase()
+  updateName()
+}
+function eraseLetter(){
+  replaceName=false;draftName=Array.from(draftName).slice(0,-1).join('');updateName()
+}
+function endName(save){
+  if(save)rename(nameSeat,draftName)
+  setup(solo)
+  if(padUI)markPad(ui.querySelectorAll('.seat input')[nameSeat])
+}
+// Menyerna läser råa knapptryck så att även delade dosor kan styra dem.
+let cursor=null,adjusting=false,padUI=false,navRoot,navMixer=false,heldDir='',repeatAt=0
+const padHistory=new Map()
+function markPad(el,edit=false){
+  cursor?.classList.remove('padFocus','padEdit')
+  cursor=el;adjusting=edit
+  if(el){
+    el.classList.add('padFocus')
+    if(edit)el.classList.add('padEdit')
+  }
+}
+function hidePad(){
+  markPad(null);padUI=false
+}
+document.addEventListener('pointerdown',hidePad)
+document.addEventListener('keydown',hidePad)
+function navItems(){
+  let scope=navMixer?$('#mixer'):ui
+  return [...scope.querySelectorAll('button:not(:disabled),select,input[type=range],.seat input')]
+}
+function navDefault(){
+  let items=navItems()
+  if(navMixer||mode==='reset'||mode==='replay'||mode==='name')return items[0]
+  if(mode==='setup')return ui.querySelector('.choices .go')||ui.querySelector('.choices button')
+  return items.find(el=>el.classList.contains('go'))||items[0]
+}
+// Gruppera efter rader på skärmen, även när antalet spelare ändrar layouten.
+function navigate(dir){
+  let items=navItems()
+  if(!cursor||!items.includes(cursor))return markPad(navDefault())
+  let horizontal=dir==='left'||dir==='right',step=dir==='left'||dir==='up'?-1:1
+  if(adjusting){
+    let el=cursor,index=items.indexOf(el)
+    if(el.tagName==='SELECT'){
+      el.selectedIndex=clamp(el.selectedIndex+step,0,el.options.length-1)
+      el.dispatchEvent(new Event('change'))
+    }else{
+      el.value=+el.value+step*(el.max==='1000'?40:el.max==='60'?1:5)
+      el.dispatchEvent(new Event('input'))
+    }
+    markPad(navItems()[index],true)
+    return
+  }
+  let rows=[]
+  for(let el of items){
+    let b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2
+    let row=rows.find(r=>abs(r.y-y)<min(r.h,b.height)*.48)
+    if(!row){row={y,h:b.height,entries:[]};rows.push(row)}
+    row.entries.push({el,x})
+  }
+  rows.sort((a,b)=>a.y-b.y)
+  let r=rows.findIndex(row=>row.entries.some(o=>o.el===cursor))
+  let row=rows[r].entries.sort((a,b)=>a.x-b.x),k=row.findIndex(o=>o.el===cursor)
+  if(horizontal)markPad(row[(k+step+row.length)%row.length].el)
+  else{
+    let next=rows[(r+step+rows.length)%rows.length].entries,x=row[k].x
+    markPad(mode==='home'?next[0].el:next.sort((a,b)=>abs(a.x-x)-abs(b.x-x))[0].el)
+  }
+}
+function navAction(key,pad){
+  if(!ac||ac.state==='suspended')unlock()
+  if(key==='sound'){mixer(!navMixer);return}
+  if(key==='erase'){if(mode==='name'&&!navMixer)eraseLetter();return}
+  if(adjusting){
+    if(cursor.id==='effects')beep()
+    markPad(cursor);return
+  }
+  if(key==='back'){
+    if(navMixer)mixer(false)
+    else if(mode==='pause')pause()
+    else if(mode==='test')ui.querySelector('.go').click()
+    else if(mode==='keyboard'){if(listen>=0)stopListening();else closeEditor(false)}
+    else if(mode==='reset')setup(solo)
+    else if(mode==='name')endName(false)
+    else if(mode==='setup')home()
+    else if(mode==='intro'&&(solo||idx===0))setup(solo)
+    else if(mode==='replay')replayClose()
+    else if(mode==='montage')podium()
+    else if(mode==='result'||mode==='podium'||mode==='intro')markPad(ui.querySelector('[onclick="home()"]'))
+    return
+  }
+  if(key==='start'&&!navMixer){
+    if(mode==='play'||mode==='pause'){pause();return}
+    if(mode==='intro'){start();return}
+    if(mode==='name'){endName(true);return}
+    if(mode==='replay'){toggleReplay();return}
+  }
+  if(!cursor)return
+  if(cursor.matches('.seat input'))return editName([...ui.querySelectorAll('.seat input')].indexOf(cursor))
+  if(cursor.tagName!=='BUTTON'){markPad(cursor,true);return}
+  // A kan vara spelarens egen redo-knapp. Start kan alltid starta direkt.
+  if(!navMixer&&mode==='intro'&&key==='ok'&&cursor.classList.contains('go')&&
+    ids.some(i=>input[i].p===pad.index&&[0,-1].includes(btn[binding(ports[i])])))return
+  let action=cursor.getAttribute('onclick'),before=mode
+  cursor.click()
+  if(mode===before&&!cursor.isConnected)markPad(navItems().find(el=>el.getAttribute('onclick')===action)||navDefault())
+}
+function menuPads(now){
+  let key='',source,dir=''
+  for(let index of padHistory.keys())if(!pads.some(p=>p.index===index))padHistory.delete(index)
+  for(let p of pads){
+    let down=i=>!!p.buttons[i]?.pressed,mask=0,old=padHistory.get(p.index)||0
+    for(let [i,name] of [[9,'start'],[1,'back'],[3,'sound'],[0,'ok'],[2,'erase']]){
+      if(!down(i))continue
+      mask|=1<<i
+      if(!(old&1<<i)&&!key){key=name;source=p}
+    }
+    padHistory.set(p.index,mask)
+    let way=down(12)?'up':down(13)?'down':down(14)?'left':down(15)?'right':''
+    if(!way&&(mode!=='test'||!$('#mixer').hidden))for(let j of [0,2]){
+      let x=p.axes[j]||0,y=p.axes[j+1]||0
+      if(max(abs(x),abs(y))>.58){way=abs(x)>abs(y)?x<0?'left':'right':y<0?'up':'down';break}
+    }
+    dir||=way
+  }
+  let mixOpen=!$('#mixer').hidden,changed=navRoot!==ui.firstElementChild||navMixer!==mixOpen
+  navRoot=ui.firstElementChild;navMixer=mixOpen
+  if(!pads.length||document.hidden){hidePad();heldDir=dir;repeatAt=Infinity;return}
+  if(mode==='play'){
+    if(cursor)markPad(null);heldDir=dir;repeatAt=Infinity
+    if(key==='start'&&!input.some((v,i)=>v.p===source.index&&btn[binding(ports[i])]===9)){
+      padUI=true;pauseScreen()
+    }
+    return
+  }
+  if(dir&&heldDir&&(changed||repeatAt===Infinity)){heldDir=dir;repeatAt=Infinity}
+  if(!dir){heldDir='';repeatAt=0}
+  let move=dir&&(dir!==heldDir||now>=repeatAt)
+  if(move||key)padUI=true
+  if(padUI&&(!cursor?.isConnected||!((navMixer?$('#mixer'):ui).contains(cursor))))markPad(navDefault())
+  if(key){if(dir){heldDir=dir;repeatAt=Infinity}navAction(key,source)}
+  else if(move){
+    navigate(dir)
+    repeatAt=now+(dir===heldDir?150:410);heldDir=dir
+  }
+}
+function frame(now){let d=min(.06,(now-lastFrame)/1000);lastFrame=now;clock+=d;read();menuPads(now);checkControls();bg()
 if(mode==='montage'){drawMontage(d);requestAnimationFrame(frame);return}
 if(mode==='replay'){drawReplay(d);requestAnimationFrame(frame);return}
 if(mode==='test')live()

@@ -4,6 +4,20 @@
 
 Ett lokalt partyspel för 2–8 personer på samma skärm. Blanda tangentbord och upp till fyra handkontroller. Varje dosa kan användas av en eller två personer.
 
+## Styr menyerna från soffan
+
+Använd styrkorset eller valfri spak på en ansluten dosa. Den turkosa ramen visar valet. I kontrolltestet använder du styrkorset så att spakarna kan testas fritt.
+
+| Funktion | Xbox | PS3 |
+|---|---|---|
+| Välj | A | Kryss |
+| Tillbaka | B | Cirkel |
+| Ljud i menyerna | Y | Triangel |
+| Starta grenen, pausa eller fortsätt | Menu | Start |
+| Radera en bokstav när du skriver namn | X | Fyrkant |
+
+Välj ett namn för att öppna skärmtangentbordet. Spara med Start. Välj ett reglage eller en lista med A eller kryss, ändra med vänster och höger och tryck igen när du är klar. Gul ram betyder att du ändrar värdet.
+
 ## Egna och delade dosor
 
 Välj **Dela dosor** eller **Varsin dosa** på namnskärmen. För att blanda väljer du **Delad** eller **Egen** i listan för respektive dosa. Med fyra spelare och tre dosor kan till exempel de första två dela dosa 1 medan spelare 3 och 4 har varsin egen.
