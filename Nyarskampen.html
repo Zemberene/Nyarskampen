@@ -73,7 +73,8 @@ section:has(.lobby){padding-block:17px}
 .replaySpeed{width:90px}
 .letters{display:grid;grid-template-columns:repeat(10,1fr);margin:14px auto;width:780px}
 .letters button{padding:10px 0;font-size:25px}
-#draftName{font-size:38px;letter-spacing:2px}
+#draftName{font-size:34px;letter-spacing:2px;width:470px;padding:4px;margin:0}
+.nameHelp{font-size:19px;margin:12px auto 0}
 .padFocus{outline:4px solid #82ffed;outline-offset:3px;box-shadow:0 0 22px #41ffe080!important;position:relative;z-index:2}
 .padFocus.padEdit{outline-color:#ffcf54;background-color:#52356c;accent-color:#ffcf54}
 .padGuide{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#101c3bf5;border-radius:20px;padding:10px 24px;font-size:19px}
@@ -868,6 +869,14 @@ function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connecte
 function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+instructions()+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
 onkeydown=e=>{
   if(!$('#mixer').hidden&&e.code==='Escape'){e.preventDefault();mixer(false);return}
+  if(mode==='name'){
+    if(e.isComposing||!$('#mixer').hidden)return
+    if(e.key==='Escape'||(e.key==='Enter'&&e.target===$('#draftName'))){
+      e.preventDefault()
+      if(!e.repeat)endName(e.key==='Enter')
+    }
+    return
+  }
   if(mode==='montage'){if(e.code==='Escape')podium();return}
   if(mode==='replay'){
     if(e.code==='Escape')replayClose()
@@ -1651,34 +1660,39 @@ if(count>0||goal>0){
 }
 txt(ids.length===2&&g===3?'Styr och gasa själv   •   Släpp före orange pilar   •   Spak bakåt bromsar':ids.length===2&&g===4?'Styr i sidled   •   Håll knappen för lyft':g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med knappen':g===7?(time<=10?'★ DUBBLA POÄNG ★   •   Håll dig i ljuset!':'Stå i ljuset   •   Tackla med knappen   •   Dubbelt sista 10 s'):g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'Gasaren håller sin knapp   •   Släpp före orange pilar   •   Spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll lagets båda knappar för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
 let lastFrame=performance.now()
-let nameSeat,draftName,replaceName
+let nameSeat
 function editName(i){
-  nameSeat=i;draftName=names[i];replaceName=true
-  show('name','<h1>Namn för spelare '+(i+1)+'</h1><div id="draftName"></div>'+
+  nameSeat=i
+  show('name','<h1>Namn för spelare '+(i+1)+'</h1><input id="draftName" aria-label="Spelarnamn" maxlength="12" autocomplete="off" spellcheck="false" oninput="updateName()" onselectionchange="updateName()">'+
     '<div class="letters">'+[...'ABCDEFGHIJ KLMNOPQRST UVWXYZÅÄÖ- 1234567890'.replaceAll(' ','')].map(ch=>button(ch,"typeLetter('"+ch+"')")).join('')+'</div>'+
     button('Avbryt','endName(false)')+button('Mellanslag',"typeLetter(' ')")+button('⌫ Radera','eraseLetter()')+go('Spara','endName(true)')+
-    '<p>A / × skriver　 •　 X / □ raderar　 •　 Start sparar</p>')
+    '<p class="nameHelp">Skriv med tangentbord eller dosa　 •　 Enter / Start sparar　 •　 Esc avbryter</p>')
+  let el=$('#draftName')
+  el.style.color=C[i];el.value=names[i];el.focus();el.select()
   updateName()
 }
 function updateName(){
-  let el=$('#draftName')
-  el.style.color=C[nameSeat];el.textContent=replaceName?'‹ '+draftName+' ›':draftName+'▏'
+  let el=$('#draftName'),prefix=el.value.slice(0,el.selectionStart)
   for(let key of ui.querySelectorAll('.letters button')){
     let ch=key.textContent
-    key.textContent=replaceName||!draftName||/[ -]$/.test(draftName)?ch.toUpperCase():ch.toLowerCase()
+    key.textContent=!prefix||/[ -]$/.test(prefix)?ch.toUpperCase():ch.toLowerCase()
   }
 }
 function typeLetter(ch){
-  if(replaceName)draftName=''
-  replaceName=false
-  if(draftName.length<12)draftName+=!draftName||/[ -]$/.test(draftName)?ch:ch.toLowerCase()
+  let el=$('#draftName'),a=el.selectionStart,b=el.selectionEnd
+  el.focus()
+  if(el.value.length-(b-a)<el.maxLength)
+    el.setRangeText(!a||/[ -]/.test(el.value[a-1])?ch:ch.toLowerCase(),a,b,'end')
   updateName()
 }
 function eraseLetter(){
-  replaceName=false;draftName=Array.from(draftName).slice(0,-1).join('');updateName()
+  let el=$('#draftName'),a=el.selectionStart,b=el.selectionEnd
+  el.focus()
+  if(a===b&&a)a-=Array.from(el.value.slice(0,a)).pop().length
+  el.setRangeText('',a,b,'end');updateName()
 }
 function endName(save){
-  if(save)rename(nameSeat,draftName)
+  if(save)rename(nameSeat,$('#draftName').value)
   setup(solo)
   if(padUI)markPad(ui.querySelectorAll('.seat input')[nameSeat])
 }
@@ -1697,7 +1711,7 @@ function hidePad(){
   markPad(null);padUI=false
 }
 document.addEventListener('pointerdown',hidePad)
-document.addEventListener('keydown',hidePad)
+document.addEventListener('keydown',e=>{if(e.target.id!=='draftName')hidePad()})
 function navItems(){
   let scope=navMixer?$('#mixer'):ui
   let items=[...scope.querySelectorAll('button:not(:disabled),select,input[type=range],.seat input')]

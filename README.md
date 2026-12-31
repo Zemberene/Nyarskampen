@@ -17,7 +17,9 @@ Använd styrkorset eller valfri spak på en ansluten dosa. Den turkosa ramen vis
 | Starta grenen, pausa eller fortsätt | Menu | Start |
 | Radera en bokstav när du skriver namn | X | Fyrkant |
 
-Välj ett namn för att öppna skärmtangentbordet. Spara med Start. Välj ett reglage eller en lista med A eller kryss, ändra med vänster och höger och tryck igen när du är klar. Gul ram betyder att du ändrar värdet.
+Välj ett namn för att öppna skärmtangentbordet. Du kan växla mellan dosan och det fysiska tangentbordet medan du skriver. Spara med Start eller Enter. Avbryt med B, cirkel eller Esc.
+
+Välj ett reglage eller en lista med A eller kryss, ändra med vänster och höger och tryck igen när du är klar. Gul ram betyder att du ändrar värdet.
 
 ## Egna och delade dosor
 
