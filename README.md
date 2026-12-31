@@ -23,7 +23,13 @@ Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kon
 
 Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner igen dem som separata handkontroller. Välj spelarantal innan du öppnar **Testa kontroller**. Kontrollera att varje dosa har ett eget nummer även om namnen är identiska. Vid behov kan du välja nummer, spakpar och knappar manuellt.
 
-Tabellen visar standardplatserna med delade dosor. Tangentgrupperna kan bytas på namnskärmen. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
+## Välj egna tangenter
+
+Klicka på tangentgruppen under ett namn. Välj en enskild funktion eller **Spela in alla fem** och tryck på tangenterna i tur och ordning. Om en annan spelare använder samma tangent kan ni byta plats på tangenterna eller välja en annan. Klicka på **Spara** och prova sedan **Testa kontroller** tillsammans.
+
+Valen sparas per spelarplats i webbläsaren om lokal lagring är tillåten. Webbversionen och offlinefilen har separata inställningar. Sifferraden och den numeriska knappsatsen fungerar var för sig.
+
+Tabellen visar standardplatserna med delade dosor. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
 
 | Plats | Tangentbord |
 | --- | --- |
@@ -36,7 +42,7 @@ Tabellen visar standardplatserna med delade dosor. Tangentgrupperna kan bytas p�
 | Dosa 4 vänster | 5123 och 4 |
 | Dosa 4 höger | 0678 och 9 |
 
-Tryck på P för paus.
+Tryck på Esc för paus. P fungerar också om ingen använder den som speltangent.
 
 ## Grenar
 
