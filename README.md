@@ -2,27 +2,40 @@
 
 **[Spela direkt i webbläsaren](https://zemberene.github.io/Nyarskampen/)**
 
-Ett lokalt partyspel för fyra personer på samma skärm. Två personer delar på varje handkontroll. Var och en använder en spak och en axelknapp.
+Ett lokalt partyspel för 2–8 personer på samma skärm. Blanda tangentbord och upp till fyra handkontroller. Varje dosa ger två platser med varsin spak och axelknapp.
 
 ## Spela offline
 
 1. Ladda ner [Nyarskampen.html](Nyarskampen.html) och öppna filen i Chrome.
-2. Anslut två handkontroller och tryck på en knapp på varje. Välj **Testa dosor** för att kontrollera spakarna och knapparna.
-3. Välj **Fria grenar** eller **Starta turnering**. Följ placeringen på skärmen inför varje runda.
+2. Välj **Fria grenar** eller **Starta turnering**, ange antal spelare och skriv era namn.
+3. Tryck på en knapp på varje ansluten dosa. Välj **Testa kontroller** och prova allas knappar samtidigt. Vissa tangentbord klarar ett begränsat antal samtidiga tryck.
+4. Följ placeringen inför varje runda. Med fem eller fler spelare behåller alla sin plats när lagen byts.
 
 Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kontroll som visas som en Xbox-kontroll används L1 och R1.
+
+Tangentgrupperna kan bytas på namnskärmen. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
 
 | Plats | Tangentbord |
 | --- | --- |
 | Dosa 1 vänster | WASD och Q |
 | Dosa 1 höger | TFGH och R |
 | Dosa 2 vänster | IJKL och U |
-| Dosa 2 höger | Piltangenter och / |
+| Dosa 2 höger | Piltangenter och mellanslag eller / |
+| Dosa 3 vänster | EZXC och V |
+| Dosa 3 höger | YBNM och O |
+| Dosa 4 vänster | 5123 och 4 |
+| Dosa 4 höger | 0678 och 9 |
 
 Tryck på P för paus.
 
 ## Grenar
 
-Tävla individuellt i Hal is, Tick tack och Paketregn. Spela i par i Korkboll, Äktenskapsprovet, Snövolley och Upp som en sol.
+Alla kan tävla individuellt i Hal is, Tick tack och Paketregn. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
 
-En kort turnering har 7 rundor, en normal 15 och en lång 30. I normal och lång turnering får alla spela med alla.
+| Spelare | Laggrenar |
+| --- | --- |
+| 2–4 | Korkboll, Snövolley, Äktenskapsprovet och Upp som en sol |
+| 5–6 | Korkboll och Snövolley |
+| 7–8 | Korkboll |
+
+Med två spelare styr var och en sin egen bil eller raket. Med fyra spelare har turneringarna 7, 15 eller 30 rundor. Övriga längder visas i spelet.
