@@ -52,7 +52,7 @@ Spelet behåller högst ett klipp per gren i minnet under turneringen. Klippen f
 
 Klicka i spelet eller tryck på en tangent för att starta ljudet. Öppna **♫ Ljud** för att justera musik och ljudeffekter var för sig eller stänga av allt. Öppnar du ljudmenyn under en gren pausas spelet. Välj **Klar** och sedan **Fortsätt**.
 
-Menyn, montaget och alla åtta grenar har varsin instrumentallåt. I Tick tack ökar tempot under rundan och när bomben snart smäller. På prispallen spelas en kort fanfar. Webbläsaren spelar musiken direkt från koden i HTML-filen, även offline. Ljudinställningarna sparas lokalt i webbläsaren.
+Menyn, montaget och alla nio grenar har varsin instrumentallåt. I Tick tack ökar tempot under rundan och när bomben snart smäller. På prispallen spelas en kort fanfar. Webbläsaren spelar musiken direkt från koden i HTML-filen, även offline. Ljudinställningarna sparas lokalt i webbläsaren.
 
 Under **Ljudeffekter** justeras även motorvarv, däckskrik, raketmotorer och publikjubel. Motorerna följer gaspådrag och styrning. Alla effekter fungerar offline.
 
@@ -85,9 +85,11 @@ Tryck på Esc för paus. P fungerar också om ingen använder den som speltangen
 
 ## Grenar
 
-Alla kan tävla individuellt i Hal is, Tick tack, Paketregn och Discofeber. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
+Alla kan tävla individuellt i Hal is, Tick tack, Paketregn, Discofeber och Isvaksracet. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
 
-Alla åtta grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
+Alla nio grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
+
+I **Isvaksracet** hugger du upp en isvak med sex knapptryck. Håll sedan in samma knapp och släpp när mätaren är grön. Upprepa tills du simmat 10 meter. Snabbast i mål vinner. Efter 30 sekunder rankas de som är kvar efter hur långt de kommit.
 
 I **Discofeber** får ni poäng varje halvsekund i ljuscirkeln. Tackla med knappen. Utan styrning rusar pingvinen mot ljuset. Sista tio sekunderna ger dubbla poäng.
 
