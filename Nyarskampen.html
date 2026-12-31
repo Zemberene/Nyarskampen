@@ -126,7 +126,13 @@ const tunes=[
    melody:['4..79.b9','c.9..7.5','8.5.3.58','6..4.2..','5..8a.c8','9.7..427','5.38.6.5','4..68...']},
   {name:'Prispallen',bpm:124,key:60,voice:'horn',swing:0,
    roots:'0340',bass:'0...4...7.......',comp:'x.....x.x.......',kick:'x.......x.......',snare:'....x.......x...',
-   melody:['4.47.9.b','a.8.5.8a','bb.8.46.','7.......']}
+   melody:['4.47.9.b','a.8.5.8a','bb.8.46.','7.......']},
+  {name:'Discofeber',bpm:120,key:57,minor:true,voice:'keys',swing:.08,
+   roots:'05364530',bass:'0.7..04.0.7.4.2.',comp:'..x...x...x..x..',kick:'x...x...x...x...',snare:'....x.......x...',
+   melody:['.47.9.74','5.8a..85','.57.9.75','6.9b.a.8','4.67.b.9','8.a.7.54','5..795.4','7.4.2...']},
+  {name:'Kvällens bästa',bpm:120,key:64,voice:'horn',swing:0,
+   roots:'03541034',bass:'0..40.7.0..42.4.',comp:'x..x..x...x...x.',kick:'x...x...x...x.x.',snare:'....x.......x...',
+   melody:['4.79..b9','a.8.5..7','9.7.4.79','b..86.4.','5.8a.7.5','4.79.b.7','a.8.c.a8','b..96.4.']}
 ]
 const major=[0,2,4,5,7,9,11],minor=[0,2,3,5,7,8,10]
 let musicBus,effectsBus,noise,waves,part,track=-1,step=0,nextNote=0,intervalId
@@ -429,7 +435,8 @@ function playStep(id,n,at,dt){
 }
 function currentTune(){
   if(document.hidden||mode==='pause'||mode==='test'&&back==='pause')return -1
-  if(mode==='play')return count>0?-1:g
+  if(mode==='play')return count>0?-1:g===7?9:g
+  if(mode==='montage')return 10
   return mode==='podium'?8:7
 }
 function musicTempo(id){
@@ -516,8 +523,8 @@ at(640,225,-.045);for(let [s,y,z,f] of [['NYÅRS',-39,123,milk],['KAMPEN',72,134
 for(let i of [0,1,2,3])bird(i,[112,277,1004,1162][i],530+sin(clock*3+i)*8,3.35,[.17,-.17,.16,-.15][i])}}
 const seats=Array.from({length:8},(_,i)=>i),BOT=8
 let ids=seats.slice(0,4),allowAI=true
-const individual=j=>j<2||j===6
-const games=()=>[0,1,6,2,3,5,4].filter(j=>individual(j)||allowAI||ids.length%2===0)
+const individual=j=>j<2||j>=6
+const games=()=>[0,1,6,7,2,3,5,4].filter(j=>individual(j)||allowAI||ids.length%2===0)
 // En port motsvarar en fysisk dosas vänster- eller högerhalva.
 // Egna dosor använder en enda plats, med separat knapp- och spakval.
 const padSlots=[0,1,2,3],own=padSlots.map(()=>false)
@@ -674,6 +681,7 @@ function plan(n){
   return a
 }
 function setup(s){
+  highlights.clear()
   solo=s
   let size=ids.length,pool=games()
   let roster=ids.map(i=>'<div class="seat"><input aria-label="Spelare '+(i+1)+'" style="color:'+C[i]+'" maxlength="12" onfocus="this.select()" oninput="rename('+i+',this.value)"><small>'+controller(i)+(ports[i]==null?'':' eller')+'</small><button class="editKeys" onclick="editKeys('+i+')" aria-label="Ändra tangenter för spelare '+(i+1)+'">'+summaryKeys(i)+' <span>✎</span></button></div>').join('')
@@ -682,7 +690,7 @@ function setup(s){
     ['Kort','Normal','Lång'].map((t,n)=>button(t+' · '+plan(n).length+' rundor','cup('+n+')',n===1?'go':'')).join('')
   show('setup','<div class="lobby"><h1>Vilka är med?</h1>Spelare　'+seats.slice(1).map(i=>button(i+1,'setSize('+(i+1)+')',size===i+1?'go':'')).join('')+info+
     padPicker()+'<div class="roster">'+roster+'</div><small>'+(own.some(Boolean)?'Egen dosa · vänster spak och L1, R1 eller kryss/A. ':'Delad dosa · varsin spak och axelknapp. ')+'Klicka på tangenterna under ett namn för att ändra dem.</small>'+
-    '<p><b>'+pool.length+' grenar</b>　'+(pool.length===7?'Alla kan vara med i varje gren.':'Valda för '+size+' spelare. '+(size%2&&!allowAI?'Bara individuella grenar.':'Alla spelar samtidigt.'))+'</p>'+
+    '<p><b>'+pool.length+' grenar</b>　'+(pool.length===titles.length?'Alla kan vara med i varje gren.':'Valda för '+size+' spelare. '+(size%2&&!allowAI?'Bara individuella grenar.':'Alla spelar samtidigt.'))+'</p>'+
     '<div class="choices">'+choices+'</div>'+button('Tillbaka','home()')+button('Testa kontroller','test()')+button('Återställ namn och dosor…','confirmReset()')+'</div>')
   document.querySelectorAll('.seat input').forEach((el,i)=>el.value=names[i])
 }
@@ -708,11 +716,11 @@ function checkControls(){
   prior=input.map(v=>v.b)
 }
 let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order=ids.slice(),schedule=[],idx=0,g=0,solo=false,players=[],time,count,ball,holder,fuse,lock,goal,paused=false,prev,dt,back,keys={},pads=[],input=[],sel=[-1,-1,-1,-1],dead=.18,btn=[...seats.map(i=>4+i%2),-1,-1,-1,-1],axes=[...seats.map(i=>2*(i%2)),0,0,0,0],swap=false
-const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
-const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
+const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn','Discofeber']
+const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.','Styr in i ljuscirkeln! Du får en poäng varje halvsekund i ljuset. Tryck på knappen för att tackla bort andra. Utan styrning rusar du mot ljuset. Dubbla poäng sista tio sekunderna!']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
 function show(m,h){if(mode==='result'&&m!=='replay')clearReplay();if(m==='pause'||m==='play'||m==='home'||(mode==='play'&&vehicle(g)))resetStage();mixer(false);mode=m;if($('#saveWarning'))$('#saveWarning').hidden=m==='play';ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
-function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　7 grenar</p></div>'}
+function home(){highlights.clear();clearReplay();paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　8 grenar</p></div>'}
 // Spara endast spelarplatser och inställningar, aldrig matchdata eller enhetsnamn.
 const partyStore='nyarskampen.party.v1'
 const initialParty={size:4,allowAI:true,names:names.slice(0,8),own:own.slice(),sel:sel.slice(),axes:axes.slice(),btn:btn.slice(),dead}
@@ -804,7 +812,7 @@ function live(){
     '<div style="font-size:14px">'+pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,25).replace(/[<>]/g,'')+(p.mapping==='standard'?' · Standard':' · Kontrollera knappar')+' · Axlar '+Array.from(p.axes).slice(0,8).map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')+'</div>'
 }
 function free(i){schedule=[[i,lineup(i,ids)]];idx=0;intro()}
-function cup(n){schedule=plan(n);idx=0;points.fill(0);intro()}
+function cup(n){highlights.clear();schedule=plan(n);idx=0;points.fill(0);intro()}
 function intro(){[g,order]=schedule[idx];brief()}
 function instructions(){
   if(g===5&&order.length===8)return 'Fyra mot fyra. Sprid ut er och spring till den gula markeringen. Slagen sker automatiskt. Hoppa med knappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.'+(order.includes(BOT)?' AI täcker högerkanten.':'')
@@ -832,6 +840,7 @@ function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connecte
 function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+instructions()+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
 onkeydown=e=>{
   if(!$('#mixer').hidden&&e.code==='Escape'){e.preventDefault();mixer(false);return}
+  if(mode==='montage'){if(e.code==='Escape')podium();return}
   if(mode==='replay'){
     if(e.code==='Escape')replayClose()
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggleReplay()}
@@ -858,7 +867,7 @@ onkeydown=e=>{
 onkeyup=e=>{delete keys[e.code];if(keys.legacySlash===e.code)delete keys.legacySlash}
 onblur=()=>{keys={};if(mode==='play')pauseScreen()}
 let trails=[],message='',scores,rank,ended,flash,radius,ring,oldtick
-function start(){clearReplay();lost=false;connected=input.map(v=>v.p);show('play','');fx=[];trails=[];message='';time=[42,38,60,65,50,60,40][g];count=3;oldtick=4;ended=false;flash=0;rank=[];radius=292;scores=[0,0];ring=0;lock=0;holder=Math.floor(Math.random()*ids.length);fuse=5+Math.random()*4
+function start(){clearReplay();lost=false;connected=input.map(v=>v.p);show('play','');fx=[];trails=[];message='';time=[42,38,60,65,50,60,40,40][g];count=3;oldtick=4;ended=false;flash=0;rank=[];radius=292;scores=[0,0];ring=0;lock=0;holder=Math.floor(Math.random()*ids.length);fuse=5+Math.random()*4
 players=order.slice(0,vehicle(g)?fleetSize():order.length).map((_,i)=>({i,x:g===3?640:g===4?390+i*500:g===2?(i<2?305:975):640+(i<2?-132:132),y:g===3?130+i*70:g===4?545:380+(i%2?122:-122),vx:0,vy:0,r:g===3?25:g===4?32:26,cd:0,a:0,speed:0,travel:0,lastS:0,steer:0,bump:0,crashes:0,dead:false}))
 if(vehicle(g)){
   let n=players.length
@@ -880,6 +889,13 @@ if(g<2&&ids.length!==4)for(let p of players){
 if(g===1)time=max(38,9*(ids.length-1)+1)
 if(g===2)players.forEach(kickoff)
 ball={x:640,y:385,vx:0,vy:0,r:23};goal=0
+if(g===7){
+  scores=ids.map(()=>0)
+  for(let p of players){
+    let a=tau*p.i/players.length
+    Object.assign(p,{x:640+198*cos(a),y:383+198*sin(a),pop:0})
+  }
+}
 if(g===5){server=Math.floor(Math.random()*2);serve()}
 if(g===6){
   drops=[];dropDelay=.05;dropNumber=0;scores=ids.map(()=>0)
@@ -937,12 +953,17 @@ function fleetResult(gain){
 function finish(w){
   if(ended)return
   if(!highlight&&recent.length>6)highlightAt('Sista sekunderna · '+titles[g],640,360,null)
+  if(!solo&&highlight?.sound){
+    let best=highlights.get(g)
+    if(!best||highlight.priority>best.priority||highlight.priority===best.priority&&highlight.duration>=best.duration-.1)
+      highlights.set(g,{...highlight,round:idx+1,game:g,order:order.slice()})
+  }
   ended=true
   recent=[]
   let gain=ids.map(()=>0),title,detail=''
   let fleet=vehicle(g)&&players.length>2?fleetResult(gain):null
   if(fleet)title=fleet.title
-  else if(g===6)title=packageResult(gain)
+  else if(g>=6)title=individualResult(gain)
   else if(g<2){
     let center={x:640,y:380}
     let left=players.filter(p=>!p.dead).sort((a,b)=>dist(a,center)-dist(b,center))
@@ -959,14 +980,15 @@ function finish(w){
   for(let i of ids)burst(120+1040*i/(ids.length-1),150,C[i],36)
   let last=idx===schedule.length-1
   let list=individual(g)?rank.map(i=>order[i]):[...ids].sort((a,b)=>gain[b]-gain[a])
-  let rows=list.map((i,k)=>'<div class="card">'+(g<2?(k+1)+'. ':'')+nm(i)+(g===6?' · '+scores[order.indexOf(i)]+' p':'')+(solo?'':'　<b>+'+gain[i]+'</b> · '+points[i]+' totalt')+'</div>').join('')
+  let rows=list.map((i,k)=>'<div class="card">'+(g<2?(k+1)+'. ':'')+nm(i)+(g>=6?' · '+scores[order.indexOf(i)]+' p':'')+(solo?'':'　<b>+'+gain[i]+'</b> · '+points[i]+' totalt')+'</div>').join('')
   let board=fleet?'<div class="fleetResults">'+fleet.rows+'</div>':'<div class="standings">'+rows+'</div>'
-  show('result','<b>'+titles[g]+'</b><h1>'+title+'</h1>'+detail+board+button('Meny','home()')+(highlight?button('▶ Repris','replayOpen()','watch'):'')+(solo?button('Byt gren','setup(true)')+go('Spela igen','start()'):last?go('Till prispallen','podium()'):go('Nästa gren','idx++;intro()')))
+  show('result','<b>'+titles[g]+'</b><h1>'+title+'</h1>'+detail+board+button('Meny','home()')+(highlight?button('▶ Repris','replayOpen()','watch'):'')+(solo?button('Byt gren','setup(true)')+go('Spela igen','start()'):last?(highlights.size?go('Se höjdpunkterna','montage()'):'')+button('Till prispallen','podium()'):go('Nästa gren','idx++;intro()')))
 }
 function podium(){
+  reel=[]
   effect('cheer')
   let list=[...ids].sort((a,b)=>points[b]-points[a])
-  show('podium','<b>NYÅRSKAMPEN 2026</b><h1>Gott nytt år!</h1><div class="standings">'+list.map(i=>'<div class="card">'+(points[i]===points[list[0]]?'🏆 ':1+ids.filter(j=>points[j]>points[i]).length+'. ')+nm(i)+'　'+points[i]+' poäng</div>').join('')+'</div>'+go('Spela igen','setup(false)')+button('Meny','home()'))
+  show('podium','<b>NYÅRSKAMPEN 2026</b><h1>Gott nytt år!</h1><div class="standings">'+list.map(i=>'<div class="card">'+(points[i]===points[list[0]]?'🏆 ':1+ids.filter(j=>points[j]>points[i]).length+'. ')+nm(i)+'　'+points[i]+' poäng</div>').join('')+'</div>'+(highlights.size?button('▶ Höjdpunkter','montage()','watch'):'')+go('Spela igen','setup(false)')+button('Meny','home()'))
 }
 function wall(p,x=88,y=105,X=1192,Y=661){for(let [k,v,l,h] of [['x','vx',x+p.r,X-p.r],['y','vy',y+p.r,Y-p.r]])if(p[k]<l||p[k]>h){p[k]=clamp(p[k],l,h);p[v]*=-.82}}
 function hit(p,q){let d=dist(p,q)||.1,r=p.r+q.r;if(d>=r)return false;let x=(q.x-p.x)/d,y=(q.y-p.y)/d,j=max(0,(p.vx-q.vx)*x+(p.vy-q.vy)*y),v=j*.94+15
@@ -997,6 +1019,7 @@ if(g===3)race(d)
 else if(g===4)rocket(d)
 else if(g===5)volley(d)
 else if(g===6)packages(d)
+else if(g===7)disco(d)
 else{
 radius=max(44,292-(42-time)*6.6)
 let alive=players.filter(p=>!p.dead)
@@ -1010,7 +1033,7 @@ if(g===1){let old=Math.ceil(fuse*(fuse<2?4:1));fuse-=d;if(old!==Math.ceil(fuse*(
 if(g===2){for(let p of alive)hit(p,ball);ball.vx*=1-.56*d;ball.vy*=1-.56*d;move(ball,d)
 if(abs(ball.y-383)<96&&(ball.x<111||ball.x>1169)){message=ball.x<640?'GULT MÅL!':'BLÅTT MÅL!';scores[+(ball.x<640)]++;highlightAt(message,ball.x,ball.y,'cheer');burst(ball.x,ball.y,gold,55);effect('cheer');goal=1.3;Object.assign(ball,{x:640,y:383,vx:0,vy:0});players.forEach(kickoff);trails=[]}wall(ball)}
 }
-if(time<=0&&!ended){if(g<2||g===6)finish();else{if(g===3)raceFinish();else score()}}}
+if(time<=0&&!ended){if(individual(g))finish();else{if(g===3)raceFinish();else score()}}}
 // Samma mjuka mittlinje används för räcken, körsträcka och vägskyltar.
 const route=[[640,165],[940,165],[1090,201],[1144,338],[1090,520],[888,596],[628,503],[361,595],[163,514],[137,329],[239,185],[420,165]]
 const road=[],halfWidth=79
@@ -1337,7 +1360,54 @@ function drawPackages({players,drops,clock}){
     if(p.cd>0)line(p.x-20,600,p.x-20+40*(1-p.cd/1.15),600,ink,4)
   }
 }
-function packageResult(gain){
+function spotlight(t){
+  let a=(40-t)*.62+max(0,10-t)*.23
+  return {x:640+342*sin(a),y:383+151*sin(1.63*a),r:86+5*ids.length}
+}
+function disco(d){
+  let light=spotlight(time),pulse=Math.ceil(time*2)!==Math.ceil((time+d)*2)
+  for(let p of players){
+    let v=input[seatFor(p.i)]
+    p.pop-=d;p.cd-=d
+    p.vx+=(v.x*1970-6*p.vx)*d;p.vy+=(v.y*1970-6*p.vy)*d
+    if(v.b&&p.cd<=0){
+      let a=hypot(v.x,v.y)>.2?Math.atan2(v.y,v.x):Math.atan2(light.y-p.y,light.x-p.x)
+      p.vx+=680*cos(a);p.vy+=680*sin(a);p.cd=1.1
+      effect('dash',p.x);burst(p.x,p.y,C[order[p.i]],8)
+    }
+    move(p,d);wall(p)
+  }
+  for(let p of players)for(let q of players)if(p.i<q.i){
+    let speed=hypot(p.vx-q.vx,p.vy-q.vy)
+    if(hit(p,q)&&speed>360&&dist(p,light)<light.r+55){
+      let lead=p.cd>q.cd?p:q
+      highlightAt(names[order[lead.i]]+' röjer på dansgolvet!',p.x,p.y,'bump',speed)
+    }
+  }
+  if(pulse)for(let p of players)if(dist(p,light)<=light.r){
+    scores[p.i]+=time<10?2:1;p.pop=.34
+    if(!highlight||highlight.priority<=1)highlightAt(names[order[p.i]]+' i rampljuset!',p.x,p.y,'ring')
+  }
+}
+function drawDisco({players,time}){
+  let {x,y,r}=spotlight(time),beat=1-(Math.ceil(time*2)-time*2),color=time<=10?gold:'#73fff2'
+  box(86,103,1108,560,26,'#171435','#db8aff',5)
+  for(let i=0;i<16;i++)for(let j=0;j<8;j++){
+    let k=(i*7+j*3+Math.floor(time*2))%11
+    box(98+i*68,113+j*68,64,64,7,['#583277','#30437d','#203768','#3c2668','#342457'][k%5])
+  }
+  c.beginPath();c.moveTo(640,82);c.lineTo(x-r,y);c.lineTo(x+r,y);c.closePath();paint(color+'26')
+  dot(x,y,r,color+'55',color,6);dot(x,y,r+17*(1-beat),'',color+'77',3)
+  txt(time<=10?'×2':'★',x,y,54+beat*10,color)
+  for(let p of players){
+    let i=order[p.i],inside=dist(p,{x,y})<=r
+    if(inside)dot(p.x,p.y,34+beat*4,'#ffffff33',color,3)
+    bird(i,p.x,p.y-(inside?beat*7:0),.9,p.vx*.0004+sin(time*12+p.i)*(inside?.21:.06))
+    txt(names[i]+(p.pop>0?(time<=10?' +2':' +1'):''),p.x,max(97,p.y-55),19,p.pop>0?gold:C[i],145,5)
+    if(p.cd>0){line(p.x-21,p.y+31,p.x+21,p.y+31,ink,6);line(p.x-21,p.y+31,p.x+21-42*p.cd/1.1,p.y+31,milk,4)}
+  }
+}
+function individualResult(gain){
   rank=ids.slice().sort((i,j)=>scores[j]-scores[i])
   for(let i of ids)gain[order[i]]=rankPoints(scores.filter(s=>s>scores[i]).length)
   return scores[rank[0]]===scores[rank[1]]?'Delad seger!':nm(order[rank[0]])+' vinner!'
@@ -1399,7 +1469,7 @@ function seekReplay(value){
   $('.replayToggle').textContent=value===1000?'Se igen':'Fortsätt'
 }
 function drawReplay(d){
-  let {frames,label,x,y,duration,sound}=highlight
+  let {label,x,duration,sound}=highlight
   if(replayRunning){
     playhead=min(duration,playhead+replaySpeed*d)
     if(playhead>=duration){
@@ -1409,6 +1479,13 @@ function drawReplay(d){
     }
   }
   $('.replayBar input').value=round(1000*playhead/duration)
+  drawClip(highlight,playhead)
+  box(18,12,1244,65,21,'#101c3bf5')
+  box(32,23,171,43,14,'#dc415c')
+  txt('●  REPRIS',117,46,22)
+  txt(label,560,46,26,gold,670)
+}
+function drawClip({frames,x,y,duration,sound},playhead){
   let frame=frames.findLast(f=>frames[0].time-f.time<=playhead)||frames[0]
   let focus=sound?clamp(1-(duration-playhead)/min(duration,1.4),0,1):0
   let zoom=1+.39*focus*focus*(3-2*focus)
@@ -1425,15 +1502,50 @@ function drawReplay(d){
     }
   }
   c.restore()
-  box(18,12,1244,65,21,'#101c3bf5')
-  box(32,23,171,43,14,'#dc415c')
-  txt('●  REPRIS',117,46,22)
-  txt(label,560,46,26,gold,670)
+}
+// Högst ett klipp per gren. Två takter per klipp vid 120 BPM.
+const highlights=new Map()
+let reel=[],elapsedReel=0
+function montage(){
+  if(!highlights.size)return podium()
+  let fun=clip=>({boom:4,splash:4,crash:5,freeze:4,bump:4,cheer:3,ring:2,gift:2}[clip.sound]||1)
+    +min(2,clip.priority-1)*.4+min(2.5,clip.duration)
+  reel=[...highlights.values()].sort((a,b)=>fun(b)-fun(a))
+    .slice(0,5).sort((a,b)=>a.round-b.round)
+  elapsedReel=0;fx=[]
+  show('montage','')
+  ui.innerHTML='<div class="replayBar">'+button('Till prispallen  ›','podium()','go')+'</div>'
+}
+function drawMontage(d){
+  let prev=elapsedReel
+  elapsedReel+=d
+  let i=Math.floor(elapsedReel/4),clip=reel[i]
+  if(!clip)return podium()
+  let t=elapsedReel%4
+  // Normal fart fram till sista sekunden, sedan slowmotion och kort frysbild.
+  let pos=clip.duration*(min(t,2)+clamp((t-2)/1.65,0,1))/3
+  let oldG=g,oldOrder=order
+  try{
+    g=clip.game;order=clip.order
+    drawClip(clip,t>=3.65?clip.duration:pos)
+  }finally{g=oldG;order=oldOrder}
+  if(prev<4*i+3.65&&t>=3.65)effect(clip.sound,clip.x)
+  box(0,0,1280,80,0,ink)
+  txt('KVÄLLENS BÄSTA',168,39,26,gold)
+  txt('RUNDA '+clip.round+'    /    '+titles[clip.game].toUpperCase(),599,39,24,milk,535)
+  for(let k=0;k<reel.length;k++)box(20+k*248,73,239,5,2,k<i?gold:'#42547a')
+  box(20+i*248,73,239*t/4,5,2,gold)
+  box(0,660,1280,60,0,ink)
+  txt(clip.label,259,692,23,gold,480)
+  txt((i+1)+'  /  '+reel.length,1168,692,24,milk)
+  if(t>2)txt('SLOWMOTION',937,692,18,'#8eeeff')
+  c.save();c.globalAlpha=clamp(1-min(t,4-t)*7,0,1);box(0,0,1280,720,0,ink);c.restore()
 }
 function arena(view=scene()){
 let {players,ball,scores,clock,holder,fuse,radius,ring,trails,input,time,goal,flash,message,count}=view
 if(g===5)drawVolley(view)
 if(g===6)drawPackages(view)
+if(g===7)drawDisco(view)
 if(g===0){
 for(let j=0;j<4;j++)dot(640,390,radius+14+((clock*26+j*28)%112),'','#a9eeff38',3)
 dot(640,392,radius,'#579bcc');dot(640,380,radius,'#b5ebfa','#f1ffff',6)
@@ -1486,10 +1598,10 @@ dot(x,y,38,'#ff574466',sin(clock*(fuse<2?26:9))>0?gold:'#ff493d',6);txt('BOMB!',
 if(!g&&dist(p,{x:640,y:380})>radius-35)dot(x,y,33+sin(clock*12)*3,'','#ff635c',4)
 bird(i,x,y,p.cd>.9?1.07:.91,p.vx*.00045+sin(clock*14+p.i)*min(.08,hypot(p.vx,p.vy)*.0003));txt(names[i],x,max(95,y-52),20,C[i],142,5)
 if(p.cd>0){line(x-20,y+31,x+20,y+31,ink,6);line(x-20,y+31,x-20+40*(1-p.cd/1.1),y+31,milk,4)}}
-if(mode==='replay')return
+if(mode==='replay'||mode==='montage')return
 box(18,12,1244,65,21,'#101c3bef')
 txt(titles[g],190,46,29,milk,315);txt(Math.ceil(max(0,time))+' s',408,46,30,time<10?'#ff808c':gold)
-if(g===6){
+if(g>=6){
   for(let i of ids){
     let packed=ids.length>4,x=524+105*(i%4)
     if(packed)txt(names[order[i]]+' '+scores[i],x,i<4?32:57,18,C[order[i]],99)
@@ -1509,9 +1621,10 @@ if(count>0||goal>0){
   box(460,310,360,144,30,'#101c3bf5',gold,3)
   txt(goal>0?message:Math.ceil(count),640,385,goal>0?48:82+14*(count%1),gold,330)
 }
-txt(ids.length===2&&g===3?'Styr och gasa själv   •   Släpp före orange pilar   •   Spak bakåt bromsar':ids.length===2&&g===4?'Styr i sidled   •   Håll knappen för lyft':g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med knappen':g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'Gasaren håller sin knapp   •   Släpp före orange pilar   •   Spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll lagets båda knappar för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
+txt(ids.length===2&&g===3?'Styr och gasa själv   •   Släpp före orange pilar   •   Spak bakåt bromsar':ids.length===2&&g===4?'Styr i sidled   •   Håll knappen för lyft':g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med knappen':g===7?(time<=10?'★ DUBBLA POÄNG ★   •   Håll dig i ljuset!':'Stå i ljuset   •   Tackla med knappen   •   Dubbelt sista 10 s'):g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'Gasaren håller sin knapp   •   Släpp före orange pilar   •   Spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll lagets båda knappar för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
 let lastFrame=performance.now()
 function frame(now){let d=min(.06,(now-lastFrame)/1000);lastFrame=now;clock+=d;read();checkControls();bg()
+if(mode==='montage'){drawMontage(d);requestAnimationFrame(frame);return}
 if(mode==='replay'){drawReplay(d);requestAnimationFrame(frame);return}
 if(mode==='test')live()
 if(mode==='play'){for(let t=d;t>0&&mode==='play';t-=.008)tick(min(t,.008));if(mode==='play')arena()}

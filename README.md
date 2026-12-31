@@ -27,13 +27,15 @@ Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner i
 
 Välj **▶ Repris** på resultatskärmen för att se upp till tre sekunder av rundan i halv fart. Dra i tidslinjen för att spola. Byt mellan halv och normal fart med hastighetsknappen. Mellanslag pausar och Esc tar dig tillbaka till resultatet.
 
-Reprisen ritas upp från spelpositioner i minnet och försvinner när ni går vidare. Den påverkar inte poängen.
+Efter sista rundan kan ni välja **Se höjdpunkterna** eller gå direkt till prispallen. Montaget visar upp till fem olika grenar med musik och slowmotion. Från prispallen kan ni se det igen.
+
+Spelet behåller högst ett klipp per gren i minnet under turneringen. Klippen försvinner när ni lämnar turneringen och påverkar inte poängen.
 
 ## Musik och ljudeffekter
 
 Klicka i spelet eller tryck på en tangent för att starta ljudet. Öppna **♫ Ljud** för att justera musik och ljudeffekter var för sig eller stänga av allt. Öppnar du ljudmenyn under en gren pausas spelet. Välj **Klar** och sedan **Fortsätt**.
 
-Menyn och alla sju grenar har varsin instrumentallåt. I Tick tack ökar tempot under rundan och när bomben snart smäller. På prispallen spelas en kort fanfar. Webbläsaren spelar musiken direkt från koden i HTML-filen, även offline. Ljudinställningarna sparas lokalt i webbläsaren.
+Menyn, montaget och alla åtta grenar har varsin instrumentallåt. I Tick tack ökar tempot under rundan och när bomben snart smäller. På prispallen spelas en kort fanfar. Webbläsaren spelar musiken direkt från koden i HTML-filen, även offline. Ljudinställningarna sparas lokalt i webbläsaren.
 
 Under **Ljudeffekter** justeras även motorvarv, däckskrik, raketmotorer och publikjubel. Motorerna följer gaspådrag och styrning. Alla effekter fungerar offline.
 
@@ -66,9 +68,11 @@ Tryck på Esc för paus. P fungerar också om ingen använder den som speltangen
 
 ## Grenar
 
-Alla kan tävla individuellt i Hal is, Tick tack och Paketregn. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
+Alla kan tävla individuellt i Hal is, Tick tack, Paketregn och Discofeber. Vid udda antal fyller en datorstyrd lagkamrat den lediga platsen i lagspel. Välj **Utan AI** för enbart individuella grenar vid udda antal. AI får inga turneringspoäng.
 
-Alla sju grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
+Alla åtta grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
+
+I **Discofeber** får ni poäng varje halvsekund i ljuscirkeln. Tackla med knappen. Utan styrning rusar pingvinen mot ljuset. Sista tio sekunderna ger dubbla poäng.
 
 Med två spelare styr var och en sin egen bil eller raket. Med 5–6 spelare tävlar tre fordon och med 7–8 spelare fyra. Vid udda antal sköter AI gasen eller höger raketmotor. I normal och lång turnering roterar paren mellan omgångarna.
 
