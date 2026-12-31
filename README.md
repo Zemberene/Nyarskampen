@@ -34,8 +34,9 @@ Alla kan tävla individuellt i Hal is, Tick tack och Paketregn. Vid udda antal f
 
 | Spelare | Laggrenar |
 | --- | --- |
-| 2–4 | Korkboll, Snövolley, Äktenskapsprovet och Upp som en sol |
-| 5–6 | Korkboll och Snövolley |
-| 7–8 | Korkboll |
+| 2–6 | Korkboll, Snövolley, Äktenskapsprovet och Upp som en sol |
+| 7–8 | Korkboll, Äktenskapsprovet och Upp som en sol |
 
-Med två spelare styr var och en sin egen bil eller raket. Med fyra spelare har turneringarna 7, 15 eller 30 rundor. Övriga längder visas i spelet.
+Med två spelare styr var och en sin egen bil eller raket. Med 5–6 spelare tävlar tre fordon och med 7–8 spelare fyra. Vid udda antal sköter AI gasen eller höger raketmotor. I normal och lång turnering roterar paren mellan omgångarna.
+
+Med tre fordon ger placeringarna 3, 2 och 0 poäng per person. Med fyra fordon ger de 3, 2, 1 och 0 poäng. Vid delad placering får lagen snittet av placeringarnas poäng avrundat nedåt.
