@@ -1,8 +1,10 @@
 # Nyårskampen 2026
 
+**[Spela direkt i webbläsaren](https://zemberene.github.io/Nyarskampen/)**
+
 Ett lokalt partyspel för fyra personer på samma skärm. Två personer delar på varje handkontroll. Var och en använder en spak och en axelknapp.
 
-## Spela
+## Spela offline
 
 1. Ladda ner [Nyarskampen.html](Nyarskampen.html) och öppna filen i Chrome.
 2. Anslut två handkontroller och tryck på en knapp på varje. Välj **Testa dosor** för att kontrollera spakarna och knapparna.
