@@ -10,14 +10,14 @@ Välj **Dela dosor** eller **Varsin dosa** på namnskärmen. För att blanda vä
 
 - **Delad** ger två platser med varsin spak och tillhörande axelknapp.
 - **Egen** ger en plats med vänster spak. Använd L1, R1 eller kryss på PS3 och LB, RB eller A på Xbox.
-- **Tangentbord** fungerar på alla platser, även om dosorna tar slut.
+- **Tangentbord** fungerar på alla platser. Flera kan spela på samma tangentbord medan andra använder dosor. Med två delade dosor kan till exempel spelare 1–4 använda dosorna och spelare 5–8 välja varsin tangentgrupp.
 
 ## Spela offline
 
 1. Ladda ner [Nyarskampen.html](Nyarskampen.html) och öppna filen i Chrome.
 2. Välj **Fria grenar** eller **Starta turnering**, ange antal spelare och skriv era namn.
 3. Tryck på en knapp på varje ansluten dosa. Välj **Testa kontroller** och prova allas knappar samtidigt. Vissa tangentbord klarar ett begränsat antal samtidiga tryck.
-4. Följ placeringen inför varje runda. När någon använder en egen dosa eller ni är minst fem spelare behåller alla sina kontroller när lagen byts.
+4. Behåll samma doshalva, egen dosa eller tangentgrupp under hela turneringen. Läs av lag och roller inför varje runda. I raketgrenen avser vänster och höger motorerna på raketen, oavsett vilken doshalva du använder.
 
 Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kontroll som visas som en Xbox-kontroll används L1 och R1.
 

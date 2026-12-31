@@ -90,8 +90,8 @@ const games=()=>[0,1,6,2,3,5,4].filter(j=>individual(j)||allowAI||ids.length%2==
 // Egna dosor använder en enda plats, med separat knapp- och spakval.
 const padSlots=[0,1,2,3],own=padSlots.map(()=>false)
 let ports=seats.slice()
-const fixedSeats=()=>ids.length>4||ports.slice(0,ids.length).some(j=>own[j>>1])
-const seatFor=i=>fixedSeats()&&order[i]!==BOT?order[i]:i
+// Lagordningen ändras mellan rundorna. Doshalvan följer alltid spelaren.
+const seatFor=i=>order[i]===BOT?ids.length:order[i]
 const activePads=()=>padSlots.filter(k=>ports.indexOf(2*k)<ids.length)
 const binding=j=>own[j>>1]?8+(j>>1):j
 function padMode(k,value){
@@ -174,7 +174,7 @@ function setup(s){
   let choices=s?pool.map(j=>button(titles[j],'free('+j+')')).join(''):
     ['Kort','Normal','Lång'].map((t,n)=>button(t+' · '+plan(n).length+' rundor','cup('+n+')',n===1?'go':'')).join('')
   show('setup','<div class="lobby"><h1>Vilka är med?</h1>Spelare　'+seats.slice(1).map(i=>button(i+1,'setSize('+(i+1)+')',size===i+1?'go':'')).join('')+info+
-    padPicker()+'<div class="roster">'+roster+'</div><small>'+(own.some(Boolean)?'Egen dosa · vänster spak och L1, R1 eller kryss/A. ':'')+'Delad dosa · varsin spak och axelknapp.</small>'+
+    padPicker()+'<div class="roster">'+roster+'</div><small>'+(own.some(Boolean)?'Egen dosa · vänster spak och L1, R1 eller kryss/A. ':'Delad dosa · varsin spak och axelknapp. ')+'Flera kan spela på tangentbordet samtidigt med egna tangentgrupper.</small>'+
     '<p><b>'+pool.length+' grenar</b>　'+(pool.length===7?'Alla kan vara med i varje gren.':'Valda för '+size+' spelare. '+(size%2&&!allowAI?'Bara individuella grenar.':'Alla spelar samtidigt.'))+'</p>'+
     '<div class="choices">'+choices+'</div>'+button('Tillbaka','home()')+button('Testa kontroller','test()')+'</div>')
   document.querySelectorAll('.seat input').forEach((el,i)=>el.value=names[i])
@@ -202,7 +202,7 @@ function checkControls(){
 }
 let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order=ids.slice(),schedule=[],idx=0,g=0,solo=false,players=[],time,count,ball,holder,fuse,lock,goal,paused=false,prev,dt,back,keys={},pads=[],input=[],sel=[-1,-1,-1,-1],dead=.18,btn=[...seats.map(i=>4+i%2),-1,-1,-1,-1],axes=[...seats.map(i=>2*(i%2)),0,0,0,0],swap=false
 const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
-const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Vänster styr. Höger gasar med R1 och släpper före orange pilar. Dra höger spak bakåt för att bromsa, håll kvar för att backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
+const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Föraren styr med sin spak. Gasaren håller sin knapp, släpper före orange pilar och drar sin spak bakåt för att bromsa eller backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
 function show(m,h){mode=m;ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
 function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa kontroller','test()')+'<p>2–8 spelare　•　7 grenar</p></div>'}
@@ -250,7 +250,7 @@ function live(){
   if(padList!==pads.map(p=>p.index).join(','))config()
   $('#dz').textContent=round(dead*100)+'%  '
   $('#live').innerHTML='<p style="font-size:17px;margin:6px">'+(pads.length?pads.length+' dosor hittade':'Ingen dosa ännu. Tangentbordet fungerar också.')+'</p>'+
-    input.map((v,i)=>'<i>'+nm(back==='pause'&&!fixedSeats()?order[i]:i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+controller(i).replace('L1','L1/LB').replace('R1','R1/RB')+' · '+keyLabels[layout[i]]+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+
+    input.map((v,i)=>'<i>'+nm(i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+controller(i).replace('L1','L1/LB').replace('R1','R1/RB')+' · '+keyLabels[layout[i]]+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+
     '<div style="font-size:14px">'+pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,25).replace(/[<>]/g,'')+(p.mapping==='standard'?' · Standard':' · Kontrollera knappar')+' · Axlar '+Array.from(p.axes).slice(0,8).map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')+'</div>'
 }
 function free(i){schedule=[[i,lineup(i,ids)]];idx=0;intro()}
@@ -261,7 +261,6 @@ function instructions(){
   if(ids.length===2&&g===3)return 'Styr din egen bil med spaken. Gasa med axelknappen och släpp före orange pilar. Dra spaken bakåt för att bromsa eller backa.'
   if(ids.length===2&&g===4)return 'Var och en har en raket. Styr i sidled med spaken, håll axelknappen för lyft och släpp för att sjunka. Fånga guldringarna!'
   if(ids.length===3&&g===3)return 'Föraren styr och gasaren håller sin knapp. Släpp före orange pilar. AI gasar och bromsar åt den som kör ensam.'
-  if(fixedSeats()&&g===3)return 'Kör tre varv medurs. Föraren styr med spaken. Gasaren håller knappen, släpper före orange pilar och bromsar med spaken bakåt.'
   if(ids.length>4&&g===4)return 'Varje lag delar en raket. Håll båda knapparna för lyft. Vänster motor lutar raketen åt höger och tvärtom. Fånga flest guldringar!'
   return rules[g]
 }
@@ -272,12 +271,12 @@ function brief(){
   let cards=Array.from({length:fleet?fleetSize():2},(_,k)=>{
     let rows=order.slice(k*split,(k+1)*split).map((id,j)=>{
       let i=k*split+j
-      let role=g===3&&ids.length>2?(j?' gasar':' styr'):g===4&&ids.length>2?(j?' höger':' vänster'):''
+      let role=g===3&&ids.length>2?(j?' gasar':' styr'):g===4&&ids.length>2?(j?' · höger motor':' · vänster motor'):''
       return '<div class="slot">'+nm(id)+role+(id===BOT?'':'　<small>'+(ports[seatFor(i)]==null?'':controller(seatFor(i))+' / ')+keyLabels[layout[seatFor(i)]]+'</small>')+'</div>'
     }).join('')
     return rows?'<div class="card">'+(individual(g)?'':'<b style="color:'+team[k]+'">'+(fleet?(k+1)+' · '+teamName[k]:(k?'Gult':'Blått')+' lag')+'</b>')+rows+'</div>':''
   }).join('')
-  show('intro','<div class="brief"><b>'+(solo?'FRI GREN':'RUNDA '+(idx+1)+' / '+schedule.length)+'　•　'+(individual(g)?'ALLA MOT ALLA':'LAGSPEL')+'</b><h1>'+titles[g]+'</h1><p>'+instructions()+'</p><div class="'+(fleet?'fleet':'row')+'">'+cards+'</div><p>'+(fixedSeats()?'Behåll era kontroller.':'Följ platserna ovan.')+' Tryck på er knapp eller extratangent för att starta.</p><div id="ready">'+ids.map(i=>'<span>'+nm(order[i])+'</span>').join('')+'</div>'+button('Meny','home()')+go('Kör!','start()')+'</div>')
+  show('intro','<div class="brief"><b>'+(solo?'FRI GREN':'RUNDA '+(idx+1)+' / '+schedule.length)+'　•　'+(individual(g)?'ALLA MOT ALLA':'LAGSPEL')+'</b><h1>'+titles[g]+'</h1><p>'+instructions()+'</p><div class="'+(fleet?'fleet':'row')+'">'+cards+'</div><p>Behåll era kontroller. Tryck på er knapp eller extratangent för att starta.</p><div id="ready">'+ids.map(i=>'<span>'+nm(order[i])+'</span>').join('')+'</div>'+button('Meny','home()')+go('Kör!','start()')+'</div>')
 }
 function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connected=input.map(v=>v.p);lost=false;show('play','')}}
 function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+instructions()+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
@@ -521,7 +520,7 @@ const rings=[[640,340],[980,225],[818,526],[254,370],[485,200],[1090,440],[540,5
 function rocket(d){
 let [x,y]=rings[ring%rings.length]
 let caught=[]
-for(let p of players){p.glow=max(0,(p.glow||0)-d);let single=ids.length===2,l=+controlsFor(p.i,0).b,r=+controlsFor(p.i,1).b;p.a+=((single?input[p.i].x*.76:(l-r)*1.12)-p.a)*d*5
+for(let p of players){p.glow=max(0,(p.glow||0)-d);let single=ids.length===2,l=+controlsFor(p.i,0).b,r=+controlsFor(p.i,1).b;p.a+=((single?controlsFor(p.i,0).x*.76:(l-r)*1.12)-p.a)*d*5
 p.vx+=(sin(p.a)*(l+r)*860-p.vx*1.9)*d;p.vy+=(460-cos(p.a)*(l+r)*440-p.vy*.9)*d;move(p,d);wall(p)
 if(hypot(p.x-x,p.y-y)<65)caught.push(p)}
 if(caught.length){for(let p of caught){scores[p.i]++;p.glow=.48;}ring++;burst(x,y,gold,32);beep(1140,.2)}
