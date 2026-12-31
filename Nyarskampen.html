@@ -1,0 +1,553 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nyårskampen • 2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e24;color:#fff8e4;font:bold 22px Arial,sans-serif;overflow:hidden}main{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;overflow:hidden}canvas,#ui{position:absolute;inset:0}#ui{display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none}section,button,input,select{pointer-events:auto}
+section{padding:30px 46px;border:2px solid #576fa3;background:linear-gradient(155deg,#233769f7,#0d193afc);border-radius:34px;box-shadow:0 12px 0 #070e26aa;max-width:1120px}
+button,input,select{border:2px solid #53699b;background:#283f70;color:white;font:900 21px Arial;border-radius:16px;padding:13px 22px;margin:6px;box-shadow:0 4px #0b1431}
+button{cursor:pointer}button:hover,button:focus-visible{border-color:white;transform:translateY(-2px);filter:brightness(1.25)}button:active{transform:translateY(3px)}.go{background:#ffcf54;color:#271c39;border-color:#ffe8a3;box-shadow:0 5px #bf672d;font-size:26px;padding:15px 34px}
+h1{font:900 54px Arial;letter-spacing:-2px;margin:6px 0 16px}p{line-height:1.45;margin:14px auto;color:#d4e5ff;max-width:860px}small{font-size:17px;color:#b1cef6}b{color:#ffd75a}label{display:inline-block;padding:8px}input{width:181px;text-align:center}select{font-size:18px;padding:8px}.row{display:flex;justify-content:center;align-items:center;gap:12px}.card{background:#08163499;padding:14px;border-radius:17px;margin:7px;min-width:320px;line-height:1.5}.tools{position:absolute;right:18px;top:14px}.tools button{font-size:17px;padding:9px 14px}#live{line-height:1.7;font-size:18px}strong{font-size:30px}i{font-style:normal;display:inline-block;padding:6px 14px;background:#102041;border-radius:10px;margin:3px}
+
+section{background:linear-gradient(145deg,#283f78f9,#101c41fc 76%);border-color:#708ac3;animation:enter .21s ease-out}
+@keyframes enter{from{transform:translateY(12px) scale(.97);opacity:.5}}
+.card{border:1px solid #ffffff22}
+.row .card{min-width:380px;font-size:21px;padding:12px 16px}
+#ready{display:flex;justify-content:center;gap:10px;margin:12px auto;font-size:17px}
+#ready span{border-radius:14px;padding:8px 14px;background:#0d1838;color:#cadaff}
+#ready .yes{color:#102041;background:#65efbe}
+.tools{top:16px}
+.tools button{margin:5px 3px}
+</style>
+<main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" onclick="mute()">Ljud på</button><button onclick="full()">Helskärm</button></div></main>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas').getContext('2d'),ui=$('#ui'),tau=Math.PI*2,{sin,cos,hypot,abs,min,max,round}=Math,clamp=(n,a,b)=>max(a,min(b,n)),ids=[0,1,2,3],C=['#ff647c','#5ecaff','#55ebbd','#ffcd46'],ink='#101d41',milk='#fff8e5',gold='#ffd15c'
+onresize=()=> $('main').style.transform='translate(-50%,-50%) scale('+min(innerWidth/1280,innerHeight/720)+')';onresize()
+function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})}
+function box(x,y,w,h,r,f,s='',l=2){c.beginPath();c.roundRect(x,y,w,h,r);paint(f,s,l)}
+function paint(f,s,l){if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=l;c.stroke()}}
+function dot(x,y,r,f,s,l){c.beginPath();c.arc(x,y,r,0,tau);paint(f,s,l)}
+function line(x,y,a,b,s,l=3){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);paint('',s,l)}
+function txt(t,x,y,z,f=milk,w=1200,stroke=0){c.textAlign='center';c.textBaseline='middle';c.font='900 '+z+'px Arial,sans-serif';if(stroke){c.lineWidth=stroke;c.strokeStyle=ink;c.strokeText(t,x,y,w)}c.fillStyle=f;c.fillText(t,x,y,w)}
+function at(x,y,a=0,s=1){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s)}
+c.lineJoin=c.lineCap='round'
+function bird(i,x,y,s,a=0){
+at(x,y,a,s);let f=C[i];c.scale(1,.32);dot(0,89,29,'#14204452');c.scale(1,1/.32)
+for(let d of [-1,1]){at(d*23,6,-d*.68);box(-6,-14,12,30,6,ink);c.restore();box(d*12-9,21,18,10,5,'#ff9941',ink)}
+box(-24,-27,48,54,22,'#1b2c52',ink,3);dot(0,7,18,milk);dot(0,-22,20,f,ink);for(let d of [-1,1]){dot(d*8,-7,11,milk);dot(d*8,-8,3,ink);dot(d*8+1,-9,1,'white')}
+box(-6,-3,12,6,3,'#ff922f');box(12,9,10,17,3,f,ink);box(-23,6,46,9,4,f,ink);box(-25,-26,50,10,5,f,ink);dot(0,-43,7,milk,ink);line(-12,-34,-9,-36,'#ffffffaa',4);c.restore()}
+let clock=0,mode='home',fx=[],sound=true,ac
+function beep(h=540,len=.09,wave='sine'){if(!sound||!ac)return;let o=ac.createOscillator(),g=ac.createGain();o.type=wave;o.frequency.value=h;o.frequency.exponentialRampToValueAtTime(h*.6,ac.currentTime+len);g.gain.setValueAtTime(.09,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+len)}
+function unlock(){if(window.AudioContext){ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}}
+document.addEventListener('pointerdown',unlock);function mute(){sound=!sound;$('#snd').textContent=sound?'Ljud på':'Ljud av';beep()}
+function burst(x,y,f,n=22){for(let j=0;j<n;j++){let a=Math.random()*tau,v=Math.random()*340;fx.push({x,y,vx:v*cos(a),vy:v*sin(a),f,t:.25+Math.random()*.6})}}
+let sky=c.createLinearGradient(0,0,0,720);sky.addColorStop(0,'#0c1336');sky.addColorStop(.64,'#473f86');sky.addColorStop(1,'#fc8877')
+function bg(){
+box(0,0,1280,720,0,sky)
+for(let j=1;j<145;j++)dot(j*523%1280,j*j*89%510,1+sin(clock*2+j)*.75,'#fffada')
+for(let j=0;j<6;j++){let t=(clock*.39+j*.37)%1,x=[177,1125,330,937,60,1224][j],y=[202,170,90,90,330,350][j];c.globalAlpha=1-t*t
+for(let k=0;k<32;k++){let a=k*tau/32,r=(1-(1-t)**3)*(k%2?124:91);line(x+r*cos(a),y+r*sin(a)+t*t*52,x+r*.85*cos(a),y+r*.85*sin(a)+t*t*50,C[j%4],3)}c.globalAlpha=1}
+for(let j=0;j<35;j++){let x=j*39,h=60+j*83%127;box(x,698-h,40,h,2,'#19274e');for(let k=0;k<8;k++)box(x+7+k%3*11,709-h+Math.floor(k/3)*14,5,7,1,(j+k)%3?'#495a8c':'#ffce87')}
+box(0,635,1280,90,0,'#7aacdd');box(0,625,1280,17,8,'#dcf7ff')
+if(mode==='home'){txt('✦    2 0 2 6     /     2 0 2 7    ✦',640,98,25,gold)
+at(640,225,-.045);for(let [s,y,z,f] of [['NYÅRS',-39,123,milk],['KAMPEN',72,134,gold]]){txt(s,0,y+10,z,'#bd5743',880,16);txt(s,0,y,z,f,880,5)}c.restore()
+for(let i of ids)bird(i,[112,277,1004,1162][i],530+sin(clock*3+i)*8,3.35,[.17,-.17,.16,-.15][i])}}
+let ready=[],prior=[],connected=[],lost=false
+function checkControls(){
+  const current=input.map(v=>v.p)
+  if(mode==='play'){
+    if(connected.some((v,i)=>v!=null&&v!==current[i])){
+      lost=true;pauseScreen()
+    }else connected=current
+  }
+  if(mode==='intro'){
+    for(let i of ids)if(input[i].b&&!prior[i])ready[i]=true
+    let row=$('#ready')
+    if(row)for(let i of ids){
+      let el=row.children[i]
+      if(ready[i]&&!el.classList.contains('yes')){
+        el.className='yes';el.textContent='✓ '+names[order[i]];beep(490+i*115)
+      }
+    }
+    if(ready.every(Boolean))start()
+  }
+  prior=input.map(v=>v.b)
+}
+let names=ids.map(i=>'Spelare '+(i+1)),points=[0,0,0,0],order=ids.slice(),schedule=[],idx=0,g=0,solo=false,players=[],time,count,ball,holder,fuse,lock,goal,paused=false,prev,dt,back,keys={},pads=[],input=[],sel=[-1,-1],dead=.18,btn=[4,5,4,5],axes=[0,2,0,2],swap=false
+const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
+const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Vänster styr. Höger gasar med R1 och släpper före orange pilar. Dra höger spak bakåt för att bromsa, håll kvar för att backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
+const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
+function show(m,h){mode=m;ui.innerHTML=h?'<section>'+h+'</section>':'';$('#pa').style.display=m==='play'?'':'none'}
+function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-top:295px;pointer-events:auto">'+go('Starta turnering','setup(false)')+'<br>'+button('Fria grenar','setup(true)')+button('Testa dosor','test()')+'<p>4 spelare &nbsp; • &nbsp; 2 dosor &nbsp; • &nbsp; 7 grenar</p></div>'}
+function setup(s){solo=s;show('setup','<h1>Vilka är med?</h1><p>Dela på dosorna. Var och en har en spak och en axelknapp.</p>'+ids.map(i=>'<label style="color:'+C[i]+'">Dosa '+(1+(i>>1))+' · '+(i%2?'höger':'vänster')+'<br><input maxlength="12" onfocus="this.select()" onchange="rename('+i+',this.value)"></label>').join('')+'<br>'+(s?'<p>Välj en gren. Resultat sparas bara i turneringar.</p>'+titles.map((t,i)=>button(t,'free('+i+')')).join(''):'<p>Välj längd. I normal och lång spelar alla med alla. Byt plats enligt namnen inför varje gren.</p>'+['Kort · 7','Normal · 15','Lång · 30'].map((t,i)=>button(t+' rundor','cup('+i+')',i===1?'go':'')).join(''))+'<p>'+button('Tillbaka','home()')+button('Testa dosor','test()')+'</p>');document.querySelectorAll('input').forEach((el,i)=>el.value=names[i])}
+function rename(i,v){names[i]=v.replace(/[&<>]/g,'').trim()||'Spelare '+(i+1)}
+function read(){try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)}catch{pads=[]}
+input=ids.map(i=>{let k=i>>1,p=sel[k]<0?pads[k]:pads.find(q=>q.index===sel[k]),a=axes[i],x=p?.axes[a]||0,y=p?.axes[a+1]||0,b=!!p?.buttons[btn[i]]?.pressed
+let [l,r,u,d,z]=[['a','d','w','s','q'],['f','h','t','g','r'],['j','l','i','k','u'],['arrowleft','arrowright','arrowup','arrowdown','/']][i]
+if(hypot(x,y)<dead)x=y=0
+x+=(+!!keys[r])-(+!!keys[l]);y+=(+!!keys[d])-(+!!keys[u]);let n=max(1,hypot(x,y));return{x:x/n,y:y/n,b:b||keys[z]||false,p:p?.index}})}
+function test(){back=mode;show('test','<h1>Testa dosor</h1>Tryck en knapp på varje dosa. Rör en spak i taget.<div id="live"></div><div id="config"></div><small>Spakpar och knappnummer räknas från 0. Standard är L1 / R1 (LB / RB).</small><br>Dödzon <input type="range" min="5" max="60" value="'+dead*100+'" oninput="dead=this.value/100"><span id="dz"></span>'+go('Klar',"back==='setup'?setup(solo):back==='pause'?pauseScreen():home()"));config()}
+function opts(arr,v){return arr.map(([k,t])=>'<option value="'+k+'" '+(v===k?'selected':'')+'>'+t+'</option>').join('')}
+function config(){$('#config').innerHTML=[0,1].map(k=>'<div>Dosa '+(k+1)+'<select onchange="sel['+k+']=+this.value">'+opts([[-1,'Auto'],...pads.map(p=>[p.index,'#'+p.index])],sel[k])+'</select>'+[k*2,k*2+1].map(i=>nm(i)+'<select onchange="axes['+i+']=+this.value">'+opts(ids.map(j=>[j*2,'Axel '+j*2+'–'+(j*2+1)]),axes[i])+'</select><select onchange="btn['+i+']=+this.value">'+opts(Array.from({length:18},(_,j)=>[j,'Knapp '+j]),btn[i])+'</select>').join('')+'</div>').join('')}
+function live(){if($('#config select').options.length!==pads.length+1)config()
+$('#dz').textContent=round(dead*100)+'%  '
+$('#live').innerHTML=(pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,34).replace(/[<>]/g,'')+' · Axlar '+p.axes.map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')||'Ingen dosa ännu. Klicka i spelet och tryck på dosorna.')+'<br>'+input.map((v,i)=>'<i>'+nm(i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+'<br><small>Tangentbord · WASD + Q &nbsp; | &nbsp; TFGH + R &nbsp; | &nbsp; IJKL + U &nbsp; | &nbsp; Piltangenter + /</small>'}
+function free(i){schedule=[[i,ids]];idx=0;intro()}
+function cup(n){let a=[[0,ids],[1,ids],[6,ids]];for(let o of [ids,[2,0,1,3],[3,0,1,2]].slice(0,n?3:1))a.push([2,o],[3,o],[5,o],[4,o]);schedule=n===2?a.concat(a.map(([j,o])=>[j,[o[1],o[0],o[3],o[2]]])):a;idx=0;points.fill(0);intro()}
+function intro(){[g,order]=schedule[idx];swap=false;brief()}
+function brief(){ready=ids.map(()=>false);show('intro','<b>'+(solo?'FRI GREN':'RUNDA '+(idx+1)+' / '+schedule.length)+' &nbsp; • &nbsp; '+(g<2||g===6?'ALLA MOT ALLA':'LAGSPEL')+'</b><h1>'+titles[g]+'</h1><p>'+rules[g]+'</p><div class="row">'+[0,1].map(k=>'<div class="card">Dosa '+(k+1)+(g>=2&&g!==6?(k?' · Gult lag':' · Blått lag'):'')+'<br>Vänster &nbsp; '+nm(order[k*2])+' &nbsp; '+(g===3?'styr':'')+'<br>Höger &nbsp; '+nm(order[k*2+1])+' &nbsp; '+(g===3?'gasar':'')+'</div>').join('')+'</div><p style="margin-bottom:0">Tryck på varsin axelknapp för att starta tillsammans</p><div id="ready">'+ids.map(i=>'<span>Dosa '+(1+(i>>1))+' · '+(i%2?'R1 / RB':'L1 / LB')+'</span>').join('')+'</div><small>WASD + Q　 •　 TFGH + R　 •　 IJKL + U　 •　 Pilar + /</small><br>'+button('Meny','home()')+go('Kör!','start()'))}
+function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connected=input.map(v=>v.p);lost=false;show('play','')}}
+function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+rules[g]+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
+onkeydown=e=>{if(e.target.tagName==='INPUT')return;let k=e.key.toLowerCase();keys[k]=true;if(e.repeat)return;unlock();if(k==='p'||k==='escape')pause();if(k==='enter'&&mode==='intro'){e.preventDefault();unlock();start()}}
+onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};if(mode==='play')pauseScreen()}
+let trails=[],message='',scores,rank,ended,flash,radius,ring,oldtick
+function start(){lost=false;connected=input.map(v=>v.p);show('play','');fx=[];trails=[];message='';time=[42,38,60,65,50,60,40][g];count=3;oldtick=4;ended=false;flash=0;rank=[];radius=292;scores=[0,0];ring=0;lock=0;holder=Math.floor(Math.random()*4);fuse=5+Math.random()*4
+players=ids.slice(0,g===3||g===4?2:4).map(i=>({i,x:g===3?640:g===4?390+i*500:g===2?(i<2?305:975):640+(i<2?-132:132),y:g===3?130+i*70:g===4?545:380+(i%2?122:-122),vx:0,vy:0,r:g===3?25:g===4?32:26,cd:0,a:0,speed:0,travel:0,lastS:0,steer:0,bump:0,crashes:0,dead:false}))
+ball={x:640,y:385,vx:0,vy:0,r:23};goal=0
+if(g===5){server=Math.floor(Math.random()*2);serve()}
+if(g===6){
+  drops=[];dropDelay=.05;dropNumber=0;scores=[0,0,0,0]
+  for(let p of players)Object.assign(p,{x:220+280*p.i,y:574,stun:0,pop:0})
+}}
+const team=['#57caff','#ffd45c'],dist=(p,q)=>hypot(q.x-p.x,q.y-p.y)
+function finish(w){if(ended)return;ended=true;let gain=[0,0,0,0]
+let packageTitle
+if(g===6)packageTitle=packageResult(gain)
+else if(g<2){let left=players.filter(p=>!p.dead).sort((a,b)=>dist(a,{x:640,y:380})-dist(b,{x:640,y:380}));rank=left.map(p=>p.i).concat(rank);rank.forEach((v,j)=>gain[order[v]]=3-j)}
+else ids.forEach(i=>gain[order[i]]=w===-1?1:(i>>1)===w?3:0)
+if(!solo)ids.forEach(i=>points[i]+=gain[i]);beep(940,.4);for(let i of ids)burst(200+300*i,150,C[i],60)
+let last=idx===schedule.length-1
+show('result','<b>'+titles[g]+'</b><h1>'+(g===6?packageTitle:g<2?nm(order[rank[0]])+' vinner!':w<0?'Oavgjort!':(w?'Gula':'Blå')+' laget vinner!')+'</h1>'+(g<2||g===6?'':g===3?'<p>Krockar　<b>Blå '+players[0].crashes+'　•　Gul '+players[1].crashes+'</b></p>':'<p>Blå '+scores[0]+'　–　'+scores[1]+' Gul</p>')+[...ids].sort((a,b)=>gain[b]-gain[a]).map(i=>'<div class="card" style="padding:6px">'+nm(i)+(g===6?'　'+scores[order.indexOf(i)]+' p i grenen':'')+'　<b>+'+gain[i]+'</b>'+(solo?'':'　'+points[i]+' p totalt')+'</div>').join('')+button('Meny','home()')+(solo?button('Byt gren','setup(true)')+go('Spela igen','start()'):last?go('Till prispallen','podium()'):go('Nästa gren','idx++;intro()')))}
+function podium(){let list=[...ids].sort((a,b)=>points[b]-points[a]);show('podium','<b>NYÅRSKAMPEN 2026</b><h1>Gott nytt år!</h1>'+list.map((i,k)=>'<div class="card">'+(points[i]===points[list[0]]?'🏆 ':1+points.filter(p=>p>points[i]).length+'. ')+nm(i)+'　'+points[i]+' poäng</div>').join('')+go('Spela igen','setup(false)')+button('Meny','home()'))}
+function wall(p,x=88,y=105,X=1192,Y=661){for(let [k,v,l,h] of [['x','vx',x+p.r,X-p.r],['y','vy',y+p.r,Y-p.r]])if(p[k]<l||p[k]>h){p[k]=clamp(p[k],l,h);p[v]*=-.82}}
+function hit(p,q){let d=dist(p,q)||.1,r=p.r+q.r;if(d>=r)return false;let x=(q.x-p.x)/d,y=(q.y-p.y)/d,j=max(0,(p.vx-q.vx)*x+(p.vy-q.vy)*y),v=j*.94+15
+if(g===2&&q===ball)v+=100+(p.cd>.91?155:0)
+for(let [a,m] of [[p,-1],[q,1]]){a.x+=x*m*(r-d)/2;a.y+=y*m*(r-d)/2;a.vx+=x*m*v*(q===ball&&m<0?.36:1);a.vy+=y*m*v*(q===ball&&m<0?.36:1)}
+if(j>145){beep(180,.07);burst((p.x+q.x)/2,(p.y+q.y)/2,milk,7)}return true}
+function move(p,d){let h=max(1,hypot(p.vx,p.vy)/880);p.vx/=h;p.vy/=h;p.x+=d*p.vx;p.y+=d*p.vy}
+function out(p){message=names[order[p.i]]+(g?' åkte ut!':' tog ett dopp!');flash=1.25;rank.unshift(p.i);p.dead=true;burst(p.x,p.y,C[order[p.i]],38);beep(100,.36,'triangle');if(rank.length===3)finish()}
+function score(){finish(scores[0]===scores[1]?-1:+(scores[1]>scores[0]))}
+function tick(d){
+if(count>0){count-=d;if(Math.ceil(count)!==oldtick){oldtick=Math.ceil(count);beep(oldtick?450:980,.16)}return}
+if(goal>0){goal-=d;return}
+for(let t of trails)t.life-=d
+trails=trails.filter(t=>t.life>0)
+for(let p of players){
+  if(p.dead||g>=5)continue
+  p.trail=(p.trail||0)-d
+  if(p.trail<=0&&hypot(p.vx,p.vy)>105){
+    p.trail=.025
+    trails.push({x:p.x,y:p.y,a:p.a,f:g>=3?team[p.i]:C[order[p.i]],life:.32})
+  }
+}
+time-=d;lock-=d;flash-=d
+if(g===3)race(d)
+else if(g===4)rocket(d)
+else if(g===5)volley(d)
+else if(g===6)packages(d)
+else{
+radius=max(44,292-(42-time)*6.6)
+let alive=players.filter(p=>!p.dead)
+for(let p of alive){let v=input[p.i],drag=g===0?1.12:4.7,acc=g===0?475:1330;p.cd-=d
+p.vx+=(v.x*acc-p.vx*drag)*d;p.vy+=(v.y*acc-p.vy*drag)*d
+if(v.b&&p.cd<=0){let a=hypot(v.x,v.y)>.2?Math.atan2(v.y,v.x):Math.atan2(380-p.y,640-p.x);p.vx+=cos(a)*510;p.vy+=sin(a)*510;p.cd=1.1;burst(p.x,p.y,C[order[p.i]],11);beep(330)}
+move(p,d);if(g)wall(p)}
+for(let p of alive)for(let q of alive)if(q.i>p.i&&hit(p,q)&&g===1&&lock<=0&&(holder===p.i||holder===q.i)){holder=p.i===holder?q.i:p.i;lock=.78;burst(players[holder].x,players[holder].y,gold,18);beep(800)}
+if(!g){for(let p of alive)if(hypot(p.x-640,p.y-380)>radius+9&&!ended)out(p)}
+if(g===1){let old=Math.ceil(fuse*(fuse<2?4:1));fuse-=d;if(old!==Math.ceil(fuse*(fuse<2?4:1)))beep(fuse<2?980:610,.06,'triangle');if(fuse<=0){out(players[holder]);if(ended)return;let survivors=alive.filter(p=>!p.dead);holder=survivors[Math.floor(Math.random()*survivors.length)].i;fuse=5+Math.random()*4;lock=.7}}
+if(g===2){for(let p of alive)hit(p,ball);ball.vx*=1-.56*d;ball.vy*=1-.56*d;move(ball,d)
+if(abs(ball.y-383)<96&&(ball.x<111||ball.x>1169)){message=ball.x<640?'GULT MÅL!':'BLÅTT MÅL!';scores[+(ball.x<640)]++;burst(ball.x,ball.y,gold,55);beep(980,.38);goal=1.3;Object.assign(ball,{x:640,y:383,vx:0,vy:0});for(let p of players)Object.assign(p,{x:p.i<2?305:975,y:380+(p.i%2?122:-122),vx:0,vy:0,cd:0});trails=[]}wall(ball)}
+}
+if(time<=0&&!ended){if(g<2||g===6)finish();else{if(g===3)raceFinish();else score()}}}
+// Samma mjuka mittlinje används för räcken, körsträcka och vägskyltar.
+const route=[[640,165],[940,165],[1090,201],[1144,338],[1090,520],[888,596],[628,503],[361,595],[163,514],[137,329],[239,185],[420,165]]
+const road=[],halfWidth=79
+let lengthLap=0
+for(let i=0;i<route.length;i++){
+  const [a,b,e,f]=[-1,0,1,2].map(j=>route[(i+j+route.length)%route.length])
+  for(let n=0;n<40;n++){
+    let t=n/40
+    let [x,y]=[0,1].map(k=>b[k]+.5*t*(e[k]-a[k]+t*(2*a[k]-5*b[k]+4*e[k]-f[k]+t*(3*(b[k]-e[k])+f[k]-a[k]))))
+    let q={x,y,s:lengthLap}
+    if(road.length)q.s=lengthLap+=dist(q,road.at(-1))
+    road.push(q)
+  }
+}
+lengthLap+=dist(road[0],road.at(-1))
+for(let [i,q] of road.entries()){
+  let r=road[(i+1)%road.length]
+  q.a=Math.atan2(r.y-q.y,r.x-q.x)
+  q.dx=cos(q.a);q.dy=sin(q.a);q.len=dist(q,r)
+}
+function sampleRoad(s){
+  s=(s%lengthLap+lengthLap)%lengthLap
+  let q=road.findLast(q=>q.s<=s),t=s-q.s
+  return {x:q.x+t*q.dx,y:q.y+t*q.dy,a:q.a}
+}
+function locate(p){
+  let best=Infinity,near
+  for(let q of road){
+    let x=p.x-q.x,y=p.y-q.y,r=x*x+y*y
+    if(r<best){best=r;near=q}
+  }
+  let x=p.x-near.x,y=p.y-near.y
+  return {a:near.a,offset:y*near.dx-x*near.dy,s:near.s+x*near.dx+y*near.dy}
+}
+const angle=a=>Math.atan2(sin(a),cos(a))
+function race(d){
+  for(let p of players){
+    let v=input[p.i*2],u=input[p.i*2+1],brake=u.y>.45,gas=!brake&&(u.b||u.y<-.4)
+    p.bump=max(0,p.bump-d)
+    p.brake=brake;p.gas=gas
+    let target=brake?-118:gas?520:0
+    let change=brake&&p.speed>0?1100:gas?405:470
+    if(p.bump>.22)target=0
+    p.speed+=clamp(target-p.speed,-change*d,change*d)
+    // Greppet avtar över marschfart. Släpper man gasen biter däcken igen.
+    let slide=clamp((abs(p.speed)-245)/245,0,1)
+    p.steer+=(v.x-p.steer)*min(1,d*14)
+    p.a+=p.steer*d*(3.65-2.1*slide)*(p.speed< -12?-1:1)
+    let grip=d*(15-10*slide)
+    p.vx+=(cos(p.a)*p.speed-p.vx)*grip
+    p.vy+=(sin(p.a)*p.speed-p.vy)*grip
+    move(p,d)
+    let q=locate(p),side=Math.sign(q.offset),excess=abs(q.offset)-(halfWidth-26)
+    if(excess>0){
+      p.x+=sin(q.a)*side*excess;p.y-=cos(q.a)*side*excess
+      let impact=side*(p.vy*cos(q.a)-p.vx*sin(q.a))
+      if(impact>0){
+        if(p.bump<=0&&abs(p.speed)>120){
+          p.crashes++;p.bump=.76;burst(p.x,p.y,gold,16);beep(105,.2,'triangle')
+          p.speed*=.23
+        }
+        // Hjälp styrande förare loss, men låt inte räcket köra bilen.
+        if(p.speed>0)p.a+=clamp(angle(q.a-side*.18-p.a),-.53,.53)*min(1,abs(p.steer)*2)
+        if(side*sin(p.a-q.a)*p.speed>0)p.speed=0
+        p.vx=cos(p.a)*p.speed;p.vy=sin(p.a)*p.speed
+      }
+    }
+    let ds=q.s-p.lastS
+    p.travel+=ds-round(ds/lengthLap)*lengthLap;p.lastS=q.s
+    p.wrong=cos(p.a-q.a)<-.3
+    p.warn=gas&&p.bump<=.22&&p.speed>315&&abs(angle(sampleRoad(q.s+205).a-q.a))>.66
+    scores[p.i]=min(3,1+Math.floor(max(0,p.travel)/lengthLap))
+  }
+  // Mjuk sidokontakt vid omkörning.
+  if(dist(...players)<50)hit(...players)
+  if(players.some(p=>p.travel>=3*lengthLap))raceFinish()
+}
+function raceFinish(){
+  let diff=players[0].travel-players[1].travel
+  finish(abs(diff)<1?-1:+(diff<0))
+}
+const rings=[[640,340],[980,225],[818,526],[254,370],[485,200],[1090,440],[540,555],[344,238],[720,423]]
+function rocket(d){
+let [x,y]=rings[ring%rings.length]
+let caught=[]
+for(let p of players){let l=+input[2*p.i].b,r=+input[2*p.i+1].b;p.a+=((l-r)*1.12-p.a)*d*5
+p.vx+=(sin(p.a)*(l+r)*860-p.vx*1.9)*d;p.vy+=(460-cos(p.a)*(l+r)*440-p.vy*.9)*d;move(p,d);wall(p)
+if(hypot(p.x-x,p.y-y)<65)caught.push(p)}
+if(caught.length){for(let p of caught)scores[p.i]++;ring++;burst(x,y,gold,32);beep(1140,.2)}
+hit(...players)}
+let trackCache
+function drawRoad(){
+  if(!trackCache){
+    trackCache=document.createElement('canvas')
+    trackCache.width=1280;trackCache.height=720
+    let ctx=trackCache.getContext('2d')
+    ctx.lineJoin='round'
+    ctx.beginPath()
+    for(let q of road)ctx.lineTo(q.x,q.y)
+    ctx.closePath()
+    for(let [width,color,dash] of [[178,'#0c1539',[]],[170,milk,[]],[170,'#fa5868',[17,17]],[158,'#293657',[]],[138,'#3b4966',[]],[3,'#ffffff50',[20,20]]]){
+      ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.stroke()
+    }
+  }
+  c.drawImage(trackCache,0,0);drawTrails()
+  for(let s=135;s<lengthLap;s+=177){
+    let q=sampleRoad(s),turn=abs(angle(sampleRoad(s+200).a-q.a))>.66
+    at(q.x,q.y,q.a)
+    for(let j of [-10,10])for(let sign of [-1,1])line(j-7,sign*14,j+5,0,turn?'#ff9461':'#c3d6e2',5)
+    c.restore()
+  }
+  for(let k=0;k<16;k++)for(let j=0;j<2;j++)box(630+10*j,86+k*10,10,10,0,(j+k)%2?ink:milk)
+  box(352,267,576,142,24,'#101d41f5','#7f92bf',2)
+  txt('3 VARV   •   MEDURS  ↻',640,292,22)
+  for(let p of players){
+    let y=335+p.i*45,f=team[p.i]
+    txt(p.i?'GUL':'BLÅ',407,y,21,f)
+    box(448,y-7,286,14,7,'#354974')
+    box(448,y-7,clamp(p.travel/(3*lengthLap),0,1)*286,14,7,f)
+    for(let j of [1,2])line(448+286*j/3,y-9,448+286*j/3,y+9,ink)
+    txt(p.bump>.22?'KROCK!':p.wrong?'VÄND!':p.warn?'SLÄPP!':p.brake?(p.speed<0?'BACK':'BROMS'):p.gas?'GAS':'RULLAR',830,y,23,p.warn||p.bump>.22?'#ff8b79':f)
+    if(p.warn||p.wrong)txt(p.wrong?'VÄND!':'SLÄPP!',p.x,max(97,p.y-48),19,gold,110,5)
+    at(p.x,p.y,p.a,.89)
+    box(-37,-18,76,45,14,'#080d2566')
+    for(let j of [-1,1])for(let k of [-1,1]){at(j*21,k*20,j>0?p.steer*.35:0);box(-10,-5,20,10,3,'#101124');c.restore()}
+    box(-36,-20,72,40,12,f,ink,3);box(-33,-4,66,8,2,milk)
+    box(-18,-16,35,32,8,ink);box(7,-13,7,26,3,'#9bdeff')
+    txt(p.i+1,-6,1,20,f)
+    for(let j of [-1,1]){
+      dot(30,11*j,5,'white')
+      dot(-33,11*j,p.brake?6:4,p.brake?'#ff313e':'#ac2842',ink)
+      if(p.gas&&p.speed>230)line(-39,j*8,-44-12*Math.random(),j*8,gold,4)
+    }
+    c.restore()
+  }
+}
+function drawTrails(){
+  for(let t of trails){
+    c.globalAlpha=t.life*.95
+    if(g===3){
+      at(t.x,t.y,t.a)
+      for(let j of [-15,15])line(-24,j,-12,j,'#090d24',5)
+      c.restore()
+    }else dot(t.x,t.y,4+35*t.life,t.f)
+  }
+  c.globalAlpha=1
+}
+// Snövolley. Sikta mot motståndarnas planhalva med en förutsägbar båge.
+const floorY=610
+let rally,server
+function serve(){
+  rally=0
+  for(let p of players)Object.assign(p,{x:[210,479,801,1070][p.i],y:575,vx:0,vy:0,held:false})
+  let side=server?-1:1
+  Object.assign(ball,{x:640+side*235,y:184,vx:side*(Math.random()-.5)*310,vy:0,r:25,spin:0})
+  server=1-server
+}
+function volley(d){
+  for(let p of players){
+    let u=input[p.i]
+    p.vx+=(u.x*440-p.vx)*14*d
+    p.x=clamp(p.x+p.vx*d,p.i<2?115:684,p.i<2?596:1165)
+    if(u.b&&!p.held&&p.y>=575){p.vy=-735;beep(370,.09)}
+    p.held=u.b
+    p.vy+=1770*d;p.y+=p.vy*d
+    if(p.y>=575){p.y=575;p.vy=0}
+  }
+  for(let i of [0,2]){
+    let p=players[i],q=players[i+1],dx=q.x-p.x
+    if(abs(dx)<55&&abs(p.y-q.y)<55){
+      let push=(55-abs(dx))*.5*(Math.sign(dx)||1)
+      p.x=clamp(p.x-push,i?684:115,i?1165:596)
+      q.x=clamp(q.x+push,i?684:115,i?1165:596)
+    }
+  }
+  let b=ball
+  b.vy+=980*d;b.x+=b.vx*d;b.y+=b.vy*d;b.spin+=b.vx*d/64
+  if(b.x<103||b.x>1177){b.x=clamp(b.x,103,1177);b.vx*=-1}
+  if(abs(b.x-640)<31&&b.y>385){
+    if(b.y<396&&b.vy>0){b.y=385;b.vy*=-.65}
+    else{b.x=b.x<640?609:671;b.vx*=-.66}
+    beep(170,.08)
+  }
+  if(b.vy>0){
+    let p=players.filter(p=>(p.x<640)===(b.x<640)&&hypot(p.x-b.x,p.y-15-b.y)<66)
+      .sort((a,z)=>dist(a,b)-dist(z,b))[0]
+    if(p){
+      let side=p.i<2?1:-1,jump=p.y<550
+      let target=640+side*clamp(290+side*((b.x-p.x)*3.9+p.vx*.2),97,502)
+      let apex=jump?max(133,b.y-177):max(128,177-min(44,rally*4))
+      b.vy=-Math.sqrt(1960*max(30,b.y-apex))
+      b.vx=(target-b.x)/((Math.sqrt(1960*(510-apex))-b.vy)/980)
+      rally++;burst(b.x,b.y,jump?gold:milk,14);beep(jump?840:530,.13)
+    }
+  }
+  if(b.y>=floorY-b.r){
+    let winner=+(b.x<640)
+    scores[winner]++;message=winner?'GUL POÄNG!':'BLÅ POÄNG!'
+    burst(b.x,floorY,team[winner],42);beep(980,.25);if(scores[winner]>=9){finish(winner);return}
+    goal=.95;serve()
+  }
+}
+function drawVolley(){
+  box(76,103,1128,554,26,'#10274899','#9cbde4',4)
+  for(let k=0;k<2;k++){
+    box(78+562*k,610,562,44,12,team[k])
+    box(78+562*k,610,562,10,5,milk)
+    txt(k?'GULT LAG':'BLÅTT LAG',359+562*k,638,19,ink)
+  }
+  for(let i=0;i<15;i++){
+    let x=110+i*76,y=138+56*sin(i*Math.PI/14)
+    if(i)line(x-76,138+56*sin((i-1)*Math.PI/14),x,y,'#b3cde5',2)
+    dot(x,y+5,10,C[i%4]+'44');dot(x,y+5,5,C[i%4])
+  }
+  for(let i=0;i<10;i++)line(630,413+i*20,650,413+i*20,milk,3)
+  for(let x of [630,640,650])line(x,410,x,610,milk,3)
+  box(623,405,34,11,5,gold)
+  if(rally>1)txt(rally+' SLAG!',640,287,26,gold,250,6)
+  let b=ball
+  let t=(Math.sqrt(b.vy*b.vy+1960*max(0,510-b.y))-b.vy)/980
+  let x=clamp(b.x+b.vx*max(0,t),105,1175)
+  if((x-640)*(b.x-640)>0||b.y<385){
+    let r=24+sin(clock*10)*5
+    line(x-r,606,x+r,606,gold,7)
+    for(let k of [-1,1])line(x+k*14,584,x,595,gold,5)
+  }
+  for(let p of players){
+    let i=order[p.i]
+    line(p.x-27,606,p.x+27,606,'#0c183966',8)
+    bird(i,p.x,p.y,1.15,p.vx*.00045)
+    txt(names[i],p.x,p.y-75,19,C[i],132,5)
+  }
+  at(b.x,b.y,b.spin)
+  dot(0,0,25,milk,ink,4)
+  for(let j=0;j<3;j++){
+    c.rotate(tau/3);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(13,-6,23,0)
+    c.arc(0,0,23,0,.96);c.quadraticCurveTo(11,14,0,0);paint([gold,'#f95975','#349cff'][j])
+  }
+  dot(-9,-12,5,'#ffffffaa');c.restore()
+}
+// Paketregn. Alla delar golvet. Axeln ger en kort rusning med återhämtning.
+let drops,dropDelay,dropNumber
+function packages(d){
+  dropDelay-=d
+  if(dropDelay<=0){
+    let n=dropNumber++,kind=n%4===2?-1:n%7===4?3:1
+    drops.push({x:115+Math.random()*1050,y:112,v:195+Math.random()*70+(40-time)*2,kind,f:C[n%4]})
+    dropDelay=.54+time*.005
+  }
+  for(let p of players){
+    let v=input[p.i]
+    p.cd-=d;p.stun-=d;p.pop-=d
+    if(p.stun>0)continue
+    if(v.b&&p.cd<=0&&abs(v.x)>.2){
+      p.cd=1.15;p.vx=Math.sign(v.x)*995;beep(330,.08);burst(p.x,p.y,C[order[p.i]],8)
+    }
+    if(p.cd<.99)p.vx+=(v.x*370-p.vx)*15*d
+    p.x=clamp(p.x+p.vx*d,106,1174)
+  }
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+    let p=players[i],q=players[j],dx=q.x-p.x
+    if(abs(dx)<56&&p.cd<.99&&q.cd<.99){
+      let push=(56-abs(dx))*.5*(Math.sign(dx)||1)
+      p.x=clamp(p.x-push,106,1174);q.x=clamp(q.x+push,106,1174)
+    }
+  }
+  for(let a of drops){
+    a.y+=a.v*d
+    if(a.y<510)continue
+    let p=players.filter(p=>p.stun<=0&&hypot(a.x-p.x,a.y-p.y+25)<54)
+      .sort((p,q)=>abs(p.x-a.x)-abs(q.x-a.x))[0]
+    if(p){
+      if(a.kind<0){p.stun=.82;p.vx=0;beep(112,.25)}
+      else{scores[p.i]+=a.kind;beep(a.kind===3?1120:695,.16)}
+      p.pop=.62;p.label=a.kind<0?'Brrr!':'+'+a.kind
+      burst(a.x,a.y,a.kind<0?milk:gold,22);a.y=999
+    }else if(a.y>=604)burst(a.x,604,milk,7)
+  }
+  drops=drops.filter(a=>a.y<604)
+}
+function drawPackages(){
+  box(66,98,1148,561,28,'#192e5588','#98c7f3',4)
+  for(let j=1;j<=75;j++)dot(80+j*137%1120,112+(j*97+clock*48)%487,1+j%3,'#ffffff8c')
+  box(67,610,1146,48,20,'#86bee8');box(67,605,1146,16,8,'#e3faff')
+  for(let a of drops){
+    line(a.x-15,612,a.x+15,612,a.kind<0?'#d94457':gold,5)
+    at(a.x,a.y,.2*sin(clock*4+a.x))
+    if(a.kind<0){
+      dot(0,0,24,'#c9eeff',ink,3);dot(-4,-5,18,milk)
+      txt('!',0,2,34,'#c53351')
+    }else{
+      let f=a.kind===3?gold:a.f===C[3]?'#cb89ff':a.f
+      if(a.kind===3)dot(0,0,32+3*sin(clock*8),'#ffdf5777',gold,2)
+      for(let k of [-1,1])dot(k*8,-23,8,'',milk,4)
+      box(-21,-14,42,36,5,f,ink,3);box(-25,-20,50,13,4,f,ink,3)
+      box(-5,-19,10,40,1,milk)
+      if(a.kind===3)txt('3',0,4,24,ink)
+    }
+    c.restore()
+  }
+  for(let p of players){
+    let i=order[p.i]
+    bird(i,p.x,p.y,1.05,p.stun>0?sin(clock*37)*.25:p.vx*.00035)
+    if(p.stun>0)box(p.x-30,p.y-48,60,78,13,'#99eeff99',milk,3)
+    let y=p.y-68-(p.i%2)*30
+    if(!drops.some(a=>abs(a.x-p.x)<85&&abs(a.y-y)<36))txt(names[i],p.x,y,18,C[i],121,5)
+    if(p.pop>0)txt(p.label,p.x,y-28-(.62-p.pop)*46,26,gold,107,6)
+    if(p.cd>0)line(p.x-20,600,p.x-20+40*(1-p.cd/1.15),600,ink,4)
+  }
+}
+function packageResult(gain){
+  rank=ids.slice().sort((i,j)=>scores[j]-scores[i])
+  for(let i of ids)gain[order[i]]=3-scores.filter(s=>s>scores[i]).length
+  return scores[rank[0]]===scores[rank[1]]?'Delad seger!':nm(order[rank[0]])+' vinner!'
+}
+function arena(){
+if(g===5)drawVolley()
+if(g===6)drawPackages()
+if(g===0){
+for(let j=0;j<4;j++)dot(640,390,radius+14+((clock*26+j*28)%112),'','#a9eeff38',3)
+dot(640,392,radius,'#579bcc');dot(640,380,radius,'#b5ebfa','#f1ffff',6)
+for(let i=0;i<13;i++){at(640,380,i*2.4);line(radius*.75,6,radius,0,'#83c8e3',3);c.restore()}
+for(let j=0;j<6;j++){
+  at(640,380,j*tau/6+clock*.03)
+  line(radius*.7,0,radius*.92,0,'#ffffff75',3)
+  for(let k of [-1,1])line(radius*.81,0,radius*.87,k*radius*.05,'#ffffff75',3)
+  c.restore()
+}
+txt('HAL IS',640,380,min(55,radius/3),'#82c4df')}
+if([1,2,4].includes(g)){box(88,105,1104,556,28,['','#292948','#177775','','#14264bcc'][g],'#9fb5ee',6)
+if(g===2){for(let i=0;i<10;i+=2)box(105+i*108,115,108,536,9,'#ffffff0d');line(640,108,640,658,'#ffffff85');dot(640,383,111,'','#ffffff85',4)
+for(let i=0;i<2;i++){let x=i?1192:88;box(x-23,287,46,192,9,team[i]);
+for(let j=0;j<12;j++)line(x-20,296+15*j,x+20,296+15*j,'#ffffff90',2)
+for(let j=-1;j<2;j++)line(x+j*12,291,x+j*12,473,'#ffffff90',2)
+for(let j of [-1,1])dot(x,383+96*j,8,milk,ink,2)
+box(i?1040:88,240,152,286,16,'',team[i],5)}
+let spin=hypot(ball.vx,ball.vy)
+if(spin>320)for(let k=1;k<=6;k++)dot(ball.x-ball.vx*.014*k,ball.y-ball.vy*.014*k,21-2*k,'#ffe89852')
+dot(ball.x,ball.y,23,milk,ink,3);dot(ball.x,ball.y,9,ink);for(let i=0;i<5;i++)dot(ball.x+cos(i*tau/5+ball.x/28)*18,ball.y+sin(i*tau/5+ball.x/28)*18,4,ink)}
+if(g===1){for(let i=0;i<10;i++)for(let j=0;j<5;j++)box(100+i*108,116+j*107,103,102,12,'#373559');txt('TICK TACK',640,383,100,'#47466e')}
+if(g===4){drawTrails()
+for(let j=1;j<=65;j++)dot(108+j*137%1060,125+j*j*47%510,1.4+sin(j+clock*3),'#89aae4')
+let [nx,ny]=rings[(ring+1)%rings.length]
+c.setLineDash([6,9]);dot(nx,ny,37,'#ffffff08','#afc6ff',3);c.setLineDash([])
+txt('NÄSTA',nx,ny,15,'#afc6ff')
+let [x,y]=rings[ring%rings.length];dot(x,y,54+5*sin(clock*5),'#ffbc2922',gold,9);txt('★',x,y,48,gold)
+for(let p of players){at(p.x,p.y,p.a)
+for(let k=0;k<2;k++){let x=k*44-22;if(input[2*p.i+k].b){box(x-9,15,18,42+12*Math.random(),9,'#ff6941');box(x-5,20,10,26,5,gold)}box(x-10,-9,20,34,8,C[order[p.i*2+k]],ink,3)}
+box(-18,-39,36,64,18,team[p.i],ink,4);dot(0,-14,12,ink,milk,3);dot(4,-18,4,'#accaff');c.restore()}}}
+if(g===3){
+  for(let k of [0,1]){
+    let x=k?970:310
+    at(x,392+sin(clock*6+k)*4,sin(clock*6+k)*.08)
+    line(15,9,15,-93,milk,4)
+    for(let i=0;i<5;i++)for(let j=0;j<3;j++)box(15+i*9,-94+j*9+3*sin(clock*5+i),9.5,10,0,(i+j)%2?milk:ink)
+    bird(k?3:1,0,0,1.08);c.restore()
+  }
+  drawRoad()
+}
+if(g<3)drawTrails()
+if(g<3)for(let p of players){if(p.dead)continue;let i=order[p.i],x=p.x,y=p.y
+if(g===2)dot(x,y,34,'#00000026',team[p.i>>1],5)
+if(g===1&&holder===p.i){
+let pulse=sin(clock*(fuse<2?17:6))
+dot(x,y,55+pulse*5,'#ff334422','#ff786050',3)
+dot(x,y,38,'#ff574466',sin(clock*(fuse<2?26:9))>0?gold:'#ff493d',6);txt('BOMB!',x,y>595?y-78:y+50,21,gold,130,6)}
+if(!g&&dist(p,{x:640,y:380})>radius-35)dot(x,y,33+sin(clock*12)*3,'','#ff635c',4)
+bird(i,x,y,p.cd>.9?1.07:.91,p.vx*.00045+sin(clock*14+p.i)*min(.08,hypot(p.vx,p.vy)*.0003));txt(names[i],x,max(95,y-52),20,C[i],142,5)
+if(p.cd>0){line(x-20,y+31,x+20,y+31,ink,6);line(x-20,y+31,x-20+40*(1-p.cd/1.1),y+31,milk,4)}}
+box(18,12,1244,65,21,'#101c3bef')
+txt(titles[g],190,46,29,milk,315);txt(Math.ceil(max(0,time))+' s',408,46,30,time<10?'#ff808c':gold)
+if(g===6){
+  for(let i of ids){
+    let x=524+105*i
+    txt(names[order[i]],x,32,16,C[order[i]],98)
+    txt(scores[i],x,56,23)
+  }
+}else if(g>=2)for(let k=0;k<2;k++)txt((k?'GUL  ':'BLÅ  ')+scores[k]+(g===3?'/3':''),566+k*154,46,28,team[k])
+else txt(players.filter(p=>!p.dead).length+' kvar',600,46,27)
+if(g===1)txt('💣 '+max(0,fuse).toFixed(1)+' s',783,46,26,fuse<2?'#ff7b77':gold)
+if(flash>0&&g<2){box(393,601,494,55,18,ink);txt(message,640,630,26,gold,455)}
+if(count>0||goal>0){
+  box(460,310,360,144,30,'#101c3bf5',gold,3)
+  txt(goal>0?message:Math.ceil(count),640,385,goal>0?48:82+14*(count%1),gold,330)
+}
+txt(g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med L1 eller R1':g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'R1 gasar   •   Släpp före orange pilar   •   Höger spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll L1 och R1 för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
+let lastFrame=performance.now()
+function frame(now){let d=min(.06,(now-lastFrame)/1000);lastFrame=now;clock+=d;read();checkControls();bg()
+if(mode==='test')live()
+if(mode==='play'){for(let t=d;t>0&&mode==='play';t-=.008)tick(min(t,.008));if(mode==='play')arena()}
+if(mode==='podium'&&Math.random()<.06)burst(Math.random()*1280,Math.random()*200,C[Math.floor(Math.random()*4)])
+fx=fx.filter(p=>{p.t-=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=530*d;dot(p.x,p.y,max(0,p.t*7),p.f);return p.t>0})
+requestAnimationFrame(frame)}
+home();requestAnimationFrame(frame)
+</script></html>

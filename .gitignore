@@ -1,0 +1,5 @@
+# Publicera endast spelfilen och projektinformationen.
+*
+!.gitignore
+!README.md
+!Nyarskampen.html
