@@ -2,20 +2,28 @@
 
 **[Spela direkt i webbläsaren](https://zemberene.github.io/Nyarskampen/)**
 
-Ett lokalt partyspel för 2–8 personer på samma skärm. Blanda tangentbord och upp till fyra handkontroller. Varje dosa ger två platser med varsin spak och axelknapp.
+Ett lokalt partyspel för 2–8 personer på samma skärm. Blanda tangentbord och upp till fyra handkontroller. Varje dosa kan användas av en eller två personer.
+
+## Egna och delade dosor
+
+Välj **Dela dosor** eller **Varsin dosa** på namnskärmen. För att blanda väljer du **Delad** eller **Egen** i listan för respektive dosa. Med fyra spelare och tre dosor kan till exempel de första två dela dosa 1 medan spelare 3 och 4 har varsin egen.
+
+- **Delad** ger två platser med varsin spak och tillhörande axelknapp.
+- **Egen** ger en plats med vänster spak. Använd L1, R1 eller kryss på PS3 och LB, RB eller A på Xbox.
+- **Tangentbord** fungerar på alla platser, även om dosorna tar slut.
 
 ## Spela offline
 
 1. Ladda ner [Nyarskampen.html](Nyarskampen.html) och öppna filen i Chrome.
 2. Välj **Fria grenar** eller **Starta turnering**, ange antal spelare och skriv era namn.
 3. Tryck på en knapp på varje ansluten dosa. Välj **Testa kontroller** och prova allas knappar samtidigt. Vissa tangentbord klarar ett begränsat antal samtidiga tryck.
-4. Följ placeringen inför varje runda. Med fem eller fler spelare behåller alla sin plats när lagen byts.
+4. Följ placeringen inför varje runda. När någon använder en egen dosa eller ni är minst fem spelare behåller alla sina kontroller när lagen byts.
 
 Spelet fungerar offline. På en Xbox-kontroll används LB och RB. På en PS3-kontroll som visas som en Xbox-kontroll används L1 och R1.
 
 Du kan blanda Xbox-dosor och PS3-dosor via USB och Bluetooth om Chrome känner igen dem som separata handkontroller. Välj spelarantal innan du öppnar **Testa kontroller**. Kontrollera att varje dosa har ett eget nummer även om namnen är identiska. Vid behov kan du välja nummer, spakpar och knappar manuellt.
 
-Tangentgrupperna kan bytas på namnskärmen. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
+Tabellen visar standardplatserna med delade dosor. Tangentgrupperna kan bytas på namnskärmen. Tangenterna står i ordningen upp, vänster, ned, höger och därefter extraknappen.
 
 | Plats | Tangentbord |
 | --- | --- |

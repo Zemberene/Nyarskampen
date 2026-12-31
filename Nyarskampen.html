@@ -40,6 +40,14 @@ section{background:linear-gradient(145deg,#283f78f9,#101c41fc 76%);border-color:
 .brief:has(.fleet) p{font-size:18px;margin:9px auto}
 .fleetResults{width:880px}
 .fleetResults .card{font-size:20px;padding:9px}
+section:has(.lobby){padding-block:17px}
+.padPicker{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0}
+.padPicker label{font-size:16px;padding:0;color:#d4e5ff}
+.padPicker select,.padPicker button{font-size:16px;padding:7px 9px;margin:2px;border-radius:11px}
+.padPicker .chosen{color:#102041;background:#65efbe;border-color:#98ffe9}
+.lobby:has(.seat:nth-child(5)) h1{font-size:34px;margin-bottom:1px}
+.lobby:has(.seat:nth-child(5)) p{margin:4px auto}
+.lobby:has(.seat:nth-child(5)) button{padding-block:7px}
 </style>
 <main><canvas width="1280" height="720"></canvas><div id="ui"></div><div class="tools"><button id="pa" onclick="pause()">Paus</button><button id="snd" onclick="mute()">Ljud på</button><button onclick="full()">Helskärm</button></div></main>
 <script>
@@ -78,7 +86,26 @@ const seats=Array.from({length:8},(_,i)=>i),BOT=8
 let ids=seats.slice(0,4),allowAI=true
 const individual=j=>j<2||j===6
 const games=()=>[0,1,6,2,3,5,4].filter(j=>individual(j)||allowAI||ids.length%2===0)
-const seatFor=i=>ids.length>4&&order[i]!==BOT?order[i]:i
+// En port motsvarar en fysisk dosas vänster- eller högerhalva.
+// Egna dosor använder en enda plats, med separat knapp- och spakval.
+const padSlots=[0,1,2,3],own=padSlots.map(()=>false)
+let ports=seats.slice()
+const fixedSeats=()=>ids.length>4||ports.slice(0,ids.length).some(j=>own[j>>1])
+const seatFor=i=>fixedSeats()&&order[i]!==BOT?order[i]:i
+const activePads=()=>padSlots.filter(k=>ports.indexOf(2*k)<ids.length)
+const binding=j=>own[j>>1]?8+(j>>1):j
+function padMode(k,value){
+  if(k<0)own.fill(value)
+  else own[k]=value
+  ports=seats.filter(j=>!(j%2&&own[j>>1]))
+  setup(solo)
+}
+function padPicker(){
+  let mode=own.every(Boolean)?1:own.some(Boolean)?2:0
+  return '<div class="padPicker">'+button('Dela dosor','padMode(-1,false)',mode===0?'chosen':'')+
+    button(ids.length>4?'4 egna + tangenter':'Varsin dosa','padMode(-1,true)',mode===1?'chosen':'')+
+    padSlots.map(k=>'<label style="opacity:'+(activePads().includes(k)?1:.65)+'">Dosa '+(k+1)+'<select onchange="padMode('+k+',this.value===&quot;1&quot;)">'+opts([[2,'Delad'],[1,'Egen']],own[k]?1:2)+'</select></label>').join('')+'</div>'
+}
 const sideOf=i=>+(i>=order.length/2)
 const keySets=[
   ['a','d','w','s','q'],['f','h','t','g','r'],['j','l','i','k','u'],
@@ -88,7 +115,12 @@ const keySets=[
 ]
 const keyLabels=['WASD + Q','TFGH + R','IJKL + U','Pilar + mellanslag','EZXC + V','YBNM + O','5123 + 4','0678 + 9']
 let layout=seats.slice()
-const controller=i=>'Dosa '+(1+(i>>1))+' · '+(i%2?'R1':'L1')
+function controller(i){
+  let j=ports[i]
+  if(j==null)return 'Tangentbord'
+  let b=btn[binding(j)]
+  return 'Dosa '+(1+(j>>1))+' · '+(b===-1?'egen':b===4?'L1':b===5?'R1':'K'+b)
+}
 function swapKeys(i,k){
   let j=layout.indexOf(k)
   ;[layout[i],layout[j]]=[layout[j],layout[i]]
@@ -137,12 +169,12 @@ function plan(n){
 function setup(s){
   solo=s
   let size=ids.length,pool=games()
-  let roster=ids.map(i=>'<div class="seat"><input aria-label="Spelare '+(i+1)+'" style="color:'+C[i]+'" maxlength="12" onfocus="this.select()" onchange="rename('+i+',this.value)"><small>'+controller(i)+' eller</small><select aria-label="Tangenter för spelare '+(i+1)+'" onchange="swapKeys('+i+',+this.value)">'+opts(seats.map(k=>[k,keyLabels[k]]),layout[i])+'</select></div>').join('')
+  let roster=ids.map(i=>'<div class="seat"><input aria-label="Spelare '+(i+1)+'" style="color:'+C[i]+'" maxlength="12" onfocus="this.select()" onchange="rename('+i+',this.value)"><small>'+controller(i)+(ports[i]==null?'':' eller')+'</small><select aria-label="Tangenter för spelare '+(i+1)+'" onchange="swapKeys('+i+',+this.value)">'+opts(seats.map(k=>[k,keyLabels[k]]),layout[i])+'</select></div>').join('')
   let info=size%2?button(allowAI?'AI i lagspel ✓':'Utan AI','allowAI=!allowAI;setup(solo)'):''
   let choices=s?pool.map(j=>button(titles[j],'free('+j+')')).join(''):
     ['Kort','Normal','Lång'].map((t,n)=>button(t+' · '+plan(n).length+' rundor','cup('+n+')',n===1?'go':'')).join('')
   show('setup','<div class="lobby"><h1>Vilka är med?</h1>Spelare　'+seats.slice(1).map(i=>button(i+1,'setSize('+(i+1)+')',size===i+1?'go':'')).join('')+info+
-    '<div class="roster">'+roster+'</div><small>Varje plats har en halv dosa eller egna tangenter. Byt tangentgrupp i listan.</small>'+
+    padPicker()+'<div class="roster">'+roster+'</div><small>'+(own.some(Boolean)?'Egen dosa · vänster spak och L1, R1 eller kryss/A. ':'')+'Delad dosa · varsin spak och axelknapp.</small>'+
     '<p><b>'+pool.length+' grenar</b>　'+(pool.length===7?'Alla kan vara med i varje gren.':'Valda för '+size+' spelare. '+(size%2&&!allowAI?'Bara individuella grenar.':'Alla spelar samtidigt.'))+'</p>'+
     '<div class="choices">'+choices+'</div>'+button('Tillbaka','home()')+button('Testa kontroller','test()')+'</div>')
   document.querySelectorAll('.seat input').forEach((el,i)=>el.value=names[i])
@@ -168,7 +200,7 @@ function checkControls(){
   }
   prior=input.map(v=>v.b)
 }
-let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order=ids.slice(),schedule=[],idx=0,g=0,solo=false,players=[],time,count,ball,holder,fuse,lock,goal,paused=false,prev,dt,back,keys={},pads=[],input=[],sel=[-1,-1,-1,-1],dead=.18,btn=seats.map(i=>4+i%2),axes=seats.map(i=>2*(i%2)),swap=false
+let names=[...seats.map(i=>'Spelare '+(i+1)),'AI'],points=seats.map(()=>0),order=ids.slice(),schedule=[],idx=0,g=0,solo=false,players=[],time,count,ball,holder,fuse,lock,goal,paused=false,prev,dt,back,keys={},pads=[],input=[],sel=[-1,-1,-1,-1],dead=.18,btn=[...seats.map(i=>4+i%2),-1,-1,-1,-1],axes=[...seats.map(i=>2*(i%2)),0,0,0,0],swap=false
 const titles=['Hal is','Tick tack','Korkboll','Äktenskapsprovet','Upp som en sol','Snövolley','Paketregn']
 const rules=['Knuffa ner de andra från isflaket! Styr med spaken och tackla med axelknappen. Sista pingvin kvar vinner.','Krocka för att lämna över bomben. Tackla med axelknappen. Varje smäll slår ut en spelare. Sist kvar vinner!','Gör mål i motståndarnas bur. Styr med spaken och tryck på axelknappen för en extra hård tackling eller spark.','Kör tre varv medurs. Vänster styr. Höger gasar med R1 och släpper före orange pilar. Dra höger spak bakåt för att bromsa, håll kvar för att backa.','Varje person håller sin axelknapp för att tända sin motor. Båda ger lyft, en ensam lutar raketen. Släpp för att sjunka. Fånga flest guldringar! Den streckade ringen visar nästa mål.','Spring i sidled till den gula markeringen. Pingvinen slår automatiskt! Hoppa med axelknappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.','Fånga paket genom att springa i sidled. Guldpaket med en trea ger tre poäng. Snöbollar fryser dig en kort stund! Tryck på axelknappen i farten för att rusa förbi andra.']
 const nm=i=>'<span style="color:'+C[i]+'">'+names[i].replace(/[&<>]/g,'')+'</span>',button=(t,a,cl='')=>'<button class="'+cl+'" onclick="'+a+'">'+t+'</button>',go=(t,a)=>button(t,a,'go')
@@ -177,15 +209,18 @@ function home(){paused=false;show('home','');ui.innerHTML='<div style="margin-to
 function rename(i,v){names[i]=v.replace(/[&<>]/g,'').trim()||'Spelare '+(i+1)}
 function read(){
   try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)}catch{pads=[]}
-  let auto=pads.filter(p=>!sel.slice(0,Math.ceil(ids.length/2)).includes(p.index))
+  let reserved=activePads().map(k=>sel[k])
+  let auto=pads.filter(p=>!reserved.includes(p.index))
   let assigned=sel.map(v=>v<0?auto.shift():pads.find(p=>p.index===v))
   input=ids.map(i=>{
-    let p=assigned[i>>1],a=axes[i],x=p?.axes[a]||0,y=p?.axes[a+1]||0
+    let j=ports[i],p=j==null?null:assigned[j>>1],slot=j==null?null:binding(j)
+    let a=axes[slot],x=p?.axes[a]||0,y=p?.axes[a+1]||0
+    let pressed=btn[slot]===-1?[0,4,5].some(b=>p?.buttons[b]?.pressed):p?.buttons[btn[slot]]?.pressed
     if(hypot(x,y)<dead)x=y=0
     let [l,r,u,d,z]=keySets[layout[i]]
     x+=(+!!keys[r])-(+!!keys[l]);y+=(+!!keys[d])-(+!!keys[u])
     let n=max(1,hypot(x,y))
-    return {x:x/n,y:y/n,b:!!(p?.buttons[btn[i]]?.pressed||keys[z]||(z==='/'&&keys[' '])),p:p?.index}
+    return {x:x/n,y:y/n,b:!!(pressed||keys[z]||(z==='/'&&keys[' '])),p:p?.index}
   })
 }
 function test(){
@@ -202,17 +237,20 @@ function choosePad(k,v){
 }
 function config(){
   padList=pads.map(p=>p.index).join(',')
-  $('#config').innerHTML=ids.filter(i=>i%2===0).map(i=>{
-    let k=i>>1
+  $('#config').innerHTML=activePads().map(k=>{
     return '<div>Dosa '+(k+1)+'<select onchange="choosePad('+k+',+this.value)">'+opts([[-1,'Auto'],...pads.map(p=>[p.index,'#'+p.index]),...(sel[k]>=0&&!pads.some(p=>p.index===sel[k])?[[sel[k],'Saknas']]:[])],sel[k])+'</select>'+
-    ids.slice(i,i+2).map(j=>'<small> '+(j%2?'H':'V')+'</small><select onchange="axes['+j+']=+this.value">'+opts([0,2,4,6].map(a=>[a,'Axel '+a+'–'+(a+1)]),axes[j])+'</select><select onchange="btn['+j+']=+this.value">'+opts(Array.from({length:18},(_,a)=>[a,'Knapp '+a]),btn[j])+'</select>').join('')+'</div>'
+    ports.slice(0,ids.length).filter(j=>(j>>1)===k).map(j=>{
+      let slot=binding(j),buttons=Array.from({length:18},(_,a)=>[a,'Knapp '+a])
+      if(own[k])buttons.unshift([-1,'L1 / R1 / A'])
+      return '<small> '+(own[k]?'Egen':j%2?'H':'V')+'</small><select onchange="axes['+slot+']=+this.value">'+opts([0,2,4,6].map(a=>[a,'Axel '+a+'–'+(a+1)]),axes[slot])+'</select><select onchange="btn['+slot+']=+this.value">'+opts(buttons,btn[slot])+'</select>'
+    }).join('')+'</div>'
   }).join('')
 }
 function live(){
   if(padList!==pads.map(p=>p.index).join(','))config()
   $('#dz').textContent=round(dead*100)+'%  '
   $('#live').innerHTML='<p style="font-size:17px;margin:6px">'+(pads.length?pads.length+' dosor hittade':'Ingen dosa ännu. Tangentbordet fungerar också.')+'</p>'+
-    input.map((v,i)=>'<i>'+nm(back==='pause'&&ids.length<=4?order[i]:i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+controller(i)+(i%2?'/RB':'/LB')+' · '+keyLabels[layout[i]]+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+
+    input.map((v,i)=>'<i>'+nm(back==='pause'&&!fixedSeats()?order[i]:i)+' · '+(v.p==null?'–':'#'+v.p)+'<br>'+controller(i).replace('L1','L1/LB').replace('R1','R1/RB')+' · '+keyLabels[layout[i]]+'<br>'+round(v.x*100)+' / '+round(v.y*100)+' '+(v.b?'🟢':'○')+'</i>').join('')+
     '<div style="font-size:14px">'+pads.slice(0,4).map(p=>'#'+p.index+' '+p.id.slice(0,25).replace(/[<>]/g,'')+(p.mapping==='standard'?' · Standard':' · Kontrollera knappar')+' · Axlar '+Array.from(p.axes).slice(0,8).map(a=>a.toFixed(1)).join(' ')+' · Knappar '+p.buttons.map((b,i)=>b.pressed?i:'').join(' ')).join('<br>')+'</div>'
 }
 function free(i){schedule=[[i,lineup(i,ids)]];idx=0;intro()}
@@ -222,8 +260,8 @@ function instructions(){
   if(g===5&&order.length===8)return 'Fyra mot fyra. Sprid ut er och spring till den gula markeringen. Slagen sker automatiskt. Hoppa med knappen för ett snabbare slag. Först till nio eller flest poäng när tiden är ute vinner.'+(order.includes(BOT)?' AI täcker högerkanten.':'')
   if(ids.length===2&&g===3)return 'Styr din egen bil med spaken. Gasa med axelknappen och släpp före orange pilar. Dra spaken bakåt för att bromsa eller backa.'
   if(ids.length===2&&g===4)return 'Var och en har en raket. Styr i sidled med spaken, håll axelknappen för lyft och släpp för att sjunka. Fånga guldringarna!'
-  if(ids.length===3&&g===3)return 'Vänster styr och höger gasar med R1. Släpp före orange pilar. AI gasar och bromsar åt den som kör ensam.'
-  if(ids.length>4&&g===3)return 'Kör tre varv medurs. Föraren styr med spaken. Gasaren håller knappen, släpper före orange pilar och bromsar med spaken bakåt.'
+  if(ids.length===3&&g===3)return 'Föraren styr och gasaren håller sin knapp. Släpp före orange pilar. AI gasar och bromsar åt den som kör ensam.'
+  if(fixedSeats()&&g===3)return 'Kör tre varv medurs. Föraren styr med spaken. Gasaren håller knappen, släpper före orange pilar och bromsar med spaken bakåt.'
   if(ids.length>4&&g===4)return 'Varje lag delar en raket. Håll båda knapparna för lyft. Vänster motor lutar raketen åt höger och tvärtom. Fånga flest guldringar!'
   return rules[g]
 }
@@ -235,11 +273,11 @@ function brief(){
     let rows=order.slice(k*split,(k+1)*split).map((id,j)=>{
       let i=k*split+j
       let role=g===3&&ids.length>2?(j?' gasar':' styr'):g===4&&ids.length>2?(j?' höger':' vänster'):''
-      return '<div class="slot">'+nm(id)+role+(id===BOT?'':'　<small>'+controller(seatFor(i))+' / '+keyLabels[layout[seatFor(i)]]+'</small>')+'</div>'
+      return '<div class="slot">'+nm(id)+role+(id===BOT?'':'　<small>'+(ports[seatFor(i)]==null?'':controller(seatFor(i))+' / ')+keyLabels[layout[seatFor(i)]]+'</small>')+'</div>'
     }).join('')
     return rows?'<div class="card">'+(individual(g)?'':'<b style="color:'+team[k]+'">'+(fleet?(k+1)+' · '+teamName[k]:(k?'Gult':'Blått')+' lag')+'</b>')+rows+'</div>':''
   }).join('')
-  show('intro','<div class="brief"><b>'+(solo?'FRI GREN':'RUNDA '+(idx+1)+' / '+schedule.length)+'　•　'+(individual(g)?'ALLA MOT ALLA':'LAGSPEL')+'</b><h1>'+titles[g]+'</h1><p>'+instructions()+'</p><div class="'+(fleet?'fleet':'row')+'">'+cards+'</div><p>'+(ids.length>4?'Behåll era kontroller.':'Följ platserna ovan.')+' Tryck på varsin axelknapp eller extratangent.</p><div id="ready">'+ids.map(i=>'<span>'+nm(order[i])+'</span>').join('')+'</div>'+button('Meny','home()')+go('Kör!','start()')+'</div>')
+  show('intro','<div class="brief"><b>'+(solo?'FRI GREN':'RUNDA '+(idx+1)+' / '+schedule.length)+'　•　'+(individual(g)?'ALLA MOT ALLA':'LAGSPEL')+'</b><h1>'+titles[g]+'</h1><p>'+instructions()+'</p><div class="'+(fleet?'fleet':'row')+'">'+cards+'</div><p>'+(fixedSeats()?'Behåll era kontroller.':'Följ platserna ovan.')+' Tryck på er knapp eller extratangent för att starta.</p><div id="ready">'+ids.map(i=>'<span>'+nm(order[i])+'</span>').join('')+'</div>'+button('Meny','home()')+go('Kör!','start()')+'</div>')
 }
 function pause(){if(mode==='play')pauseScreen();else if(mode==='pause'){connected=input.map(v=>v.p);lost=false;show('play','')}}
 function pauseScreen(){show('pause','<h1>Paus</h1>'+(lost?'<b>En dosa tappade kontakten. Anslut igen och testa båda dosorna.</b>':'')+'<p>'+instructions()+'</p>'+button('Avsluta','home()')+button('Testa dosor','test()')+button('Börja om grenen','start()')+go('Fortsätt','pause()'))}
@@ -800,7 +838,7 @@ if(count>0||goal>0){
   box(460,310,360,144,30,'#101c3bf5',gold,3)
   txt(goal>0?message:Math.ceil(count),640,385,goal>0?48:82+14*(count%1),gold,330)
 }
-txt(ids.length===2&&g===3?'Styr och gasa själv   •   Släpp före orange pilar   •   Spak bakåt bromsar':ids.length===2&&g===4?'Styr i sidled   •   Håll knappen för lyft':g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med L1 eller R1':g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'Gasaren håller sin knapp   •   Släpp före orange pilar   •   Spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll lagets båda knappar för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
+txt(ids.length===2&&g===3?'Styr och gasa själv   •   Släpp före orange pilar   •   Spak bakåt bromsar':ids.length===2&&g===4?'Styr i sidled   •   Håll knappen för lyft':g===5?'Först till 9   •   Spring till markeringen   •   Hoppa med knappen':g===6?'Fånga paket   •   Undvik snöbollar   •   Rusa med L1 eller R1':g===3?'Gasaren håller sin knapp   •   Släpp före orange pilar   •   Spak bakåt bromsar och backar':g===2?'Blått lag anfaller åt höger →     •     ← Gult lag anfaller åt vänster':g===1?'Krocka för att lämna över bomben   •   Tackla med L1 eller R1':g===4?'Håll lagets båda knappar för lyft   •   Släpp för att sjunka':'Styr med spaken   •   Tackla med L1 eller R1',640,697,22,milk,1150,5)}
 let lastFrame=performance.now()
 function frame(now){let d=min(.06,(now-lastFrame)/1000);lastFrame=now;clock+=d;read();checkControls();bg()
 if(mode==='test')live()
