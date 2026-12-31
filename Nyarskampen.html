@@ -503,9 +503,13 @@ function setVolume(key,value){
   applyVolume();soundControls()
   try{localStorage.setItem(mixKey,JSON.stringify(mix))}catch{storageNotice()}
 }
+let mixerReturn=null
 function mixer(open){
   if(open&&mode==='play')pauseScreen()
+  if(open&&$('#mixer').hidden)mixerReturn=cursor
   $('#mixer').hidden=!open
+  if(!open&&mixerReturn?.isConnected&&padUI)markPad(mixerReturn)
+  if(!open)mixerReturn=null
   $('#snd').setAttribute('aria-expanded',String(open))
   if(!open&&$('#mixer').contains(document.activeElement))document.activeElement.blur()
 }
@@ -1679,7 +1683,9 @@ document.addEventListener('pointerdown',hidePad)
 document.addEventListener('keydown',hidePad)
 function navItems(){
   let scope=navMixer?$('#mixer'):ui
-  return [...scope.querySelectorAll('button:not(:disabled),select,input[type=range],.seat input')]
+  let items=[...scope.querySelectorAll('button:not(:disabled),select,input[type=range],.seat input')]
+  if(!navMixer&&mode==='home')items.push($('#snd'))
+  return items
 }
 function navDefault(){
   let items=navItems()
@@ -1691,6 +1697,7 @@ function navDefault(){
 function navigate(dir){
   let items=navItems()
   if(!cursor||!items.includes(cursor))return markPad(navDefault())
+  if(cursor.id==='snd'&&dir==='up')return
   let horizontal=dir==='left'||dir==='right',step=dir==='left'||dir==='up'?-1:1
   if(adjusting){
     let el=cursor,index=items.indexOf(el)
@@ -1790,7 +1797,7 @@ function menuPads(now){
   if(!dir){heldDir='';repeatAt=0}
   let move=dir&&(dir!==heldDir||now>=repeatAt)
   if(move||key)padUI=true
-  if(padUI&&(!cursor?.isConnected||!((navMixer?$('#mixer'):ui).contains(cursor))))markPad(navDefault())
+  if(padUI&&(!cursor?.isConnected||changed&&!navItems().includes(cursor)))markPad(navDefault())
   if(key){if(dir){heldDir=dir;repeatAt=Infinity}navAction(key,source)}
   else if(move){
     navigate(dir)
