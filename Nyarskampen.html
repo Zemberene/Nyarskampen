@@ -1653,7 +1653,12 @@ function sledRace(d){
     p.steer+=(u.x-p.steer)*min(1,11*d)
     if(tube){
       p.vx+=(p.steer*3.25-p.vx)*5*d
-      p.roll+=p.vx*d
+      if(old<tubeOut-42)p.roll+=p.vx*d
+      else{
+        if(p.exitRoll==null)p.exitRoll=wrapAngle(p.roll)
+        p.roll=p.exitRoll*(1-easeSled((old-tubeOut+42)/42))
+        p.origin=p.roll
+      }
       if(abs(p.roll-p.origin)>=tau){
         p.origin+=Math.sign(p.roll-p.origin)*tau
         let direction=Math.sign(p.roll-p.origin)||Math.sign(p.vx)
@@ -1684,7 +1689,7 @@ function sledRace(d){
     if(!tube&&!p.height&&abs(p.lane)>.86)target*=.65
     p.speed+=(target-p.speed)*d*(p.boost?2.3:1.28)
     p.travel=min(sledLength,old+p.speed*d)
-    if(old<tubeIn&&p.travel>=tubeIn){p.height=p.spin=0;p.roll=p.origin=p.lane*.94;p.vx=0}
+    if(old<tubeIn&&p.travel>=tubeIn){p.height=p.spin=0;p.roll=p.origin=p.lane;p.vx=0}
     if(old<tubeOut&&p.travel>=tubeOut){p.lane=.65*sin(p.roll);p.vx=0;p.roll=0}
     while(sledTrack[p.next]?.z<=p.travel){
       let o=sledTrack[p.next++]
@@ -1708,183 +1713,277 @@ function sledRace(d){
   }
   if(players.every(p=>p.finishAt!==null))finish()
 }
-function sledSprite(x,y,s,color,angle,fire,t){
-  at(x,y,angle,s)
-  for(let a of [-1,1]){
-    box(a*31-5,-34,10,42,5,ink)
-    box(a*31-3,-32,6,37,3,gold)
-    if(fire){
-      let h=24+7*sin(t*53+a)
-      box(a*20-7,-3,14,h,7,'#ff5537');box(a*20-4,-3,8,h*.74,4,gold)
-    }
-  }
-  box(-29,-25,58,22,8,color,ink,3)
-  box(-17,-44,34,32,14,ink)
-  dot(0,-45,17,color,ink,3);dot(0,-63,6,milk,ink,2)
-  box(-19,-42,38,7,3,milk,ink,2)
-  for(let a of [-1,1])dot(a*20,-10,8,fire?milk:'#37466a',ink,3)
-  c.restore()
+// Världskoordinater i meter. Positiv z går framåt, positiv y uppåt.
+const sledX=z=>-18*sin(z/59)-4*sin(z/30)-7*cos(z/95)
+const sledY=z=>4*cos(z/48)+1.4*cos(z/27)
+const easeSled=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+function sledSurface(z,lane,angle){
+  let a=inTube(z)?angle:lane*easeSled(1-abs(z-(z<tubeIn?tubeIn:tubeOut))/36)
+  return [sledX(z)+12*(inTube(z)?sin(a):lane+sin(a)-a),sledY(z)+12*(1-cos(a)),z]
 }
-function sledTunnel(p,players,M,clock){
-  let z=p.travel,Y=151,R=107
-  let center=d=>M+min(1,d/100)*M*.27*sin(z/72)
-  let depth=d=>24/(24+d)
-  let pos=(d,a,r)=>[center(d)+r*sin(a),Y+r*cos(a)]
-  let far=min(165,tubeOut-z)
-  box(0,0,M*2,300,0,'#101740')
-  let sectors=16
-  for(let i=0;i<sectors;i++){
-    let a=tau*i/sectors,b=tau*(i+1)/sectors
-    c.beginPath();c.moveTo(center(far),Y)
-    c.lineTo(...pos(0,a,M*2));c.lineTo(...pos(0,b,M*2))
-    paint(['#23356c','#284689','#23407e','#162855'][i%4])
-    line(center(far),Y,...pos(0,a,M*2),i%4?'#5abbff75':'#a986ff',i%4?1.5:4)
+const sledColors=new Map()
+function sledMesh(){
+  let data=[]
+  function face(color,a,b,d,e){
+    if(!sledColors.has(color)){
+      let n=parseInt(color.slice(1),16)
+      sledColors.set(color,[(n>>16)/255,(n>>8&255)/255,(n&255)/255])
+    }
+    let rgb=sledColors.get(color)
+    let u=b.map((v,i)=>v-a[i]),v=d.map((x,i)=>x-a[i])
+    let nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0]
+    let light=.64+.36*abs((ny-.42*nx-.28*nz)/(hypot(nx,ny,nz)||1))
+    let r=rgb[0]*light,g=rgb[1]*light,blue=rgb[2]*light
+    for(let p of e?[a,b,d,a,d,e]:[a,b,d])data.push(p[0],p[1],p[2],r,g,blue)
   }
-  for(let k=Math.floor((z+far)/12);k>=Math.floor(z/12)-1;k--){
-    let d=k*12-z,s=depth(d)
-    if(d<=-20)continue
-    dot(center(d),Y,R*s,'',k%4?'#67d9ff85':'#eebbff',min(8,3*s))
+  function model([x,y,z],roll=0,yaw=0){
+    let cs=cos(roll),sn=sin(roll),cy=cos(yaw),sy=sin(yaw)
+    function pt(u,v,w){
+      let h=u*cy+w*sy
+      return [x+h*cs-v*sn,y+h*sn+v*cs,z+w*cy-u*sy]
+    }
+    function block(f,u,v,w,width,height,depth){
+      let l=u-width/2,r=u+width/2,t=v+height,b=w-depth/2,k=w+depth/2
+      let A=pt(l,v,b),B=pt(r,v,b),D=pt(r,t,b),E=pt(l,t,b)
+      let F=pt(l,v,k),G=pt(r,v,k),H=pt(r,t,k),I=pt(l,t,k)
+      face(f,A,B,D,E);face(f,F,G,H,I);face(f,A,F,I,E);face(f,B,G,H,D);face(f,E,D,H,I);face(f,A,B,G,F)
+    }
+    function cone(f,u,v,w,r,h,top=0,n=7){
+      let ring=(j,d,y)=>pt(u+sin(j*tau/n)*d,y,w+cos(j*tau/n)*d)
+      for(let j=0;j<n;j++)face(f,ring(j,r,v),ring(j+1,r,v),ring(j+1,top,v+h),top?ring(j,top,v+h):null)
+      if(top)for(let j=0;j<n;j++)face(f,ring(j,top,v+h),ring(j+1,top,v+h),pt(u,v+h,w))
+    }
+    return {pt,block,cone}
   }
-  let end=tubeOut-z<165
-  dot(center(far),Y,R*depth(far),end?'#ddfbff':'#12193c','#75f6ff',3)
-  let things=[]
-  for(let o of sledTrack)if(o.z>z&&o.z<z+far)things.push(o)
-  for(let q of players)if(q.travel>z+2&&q.travel<z+far)things.push({z:q.travel,x:q.roll,q})
-  for(let o of things.sort((a,b)=>b.z-a.z)){
-    let d=o.z-z,s=depth(d)
-    at(...pos(d,o.x,R*s),-o.x,s)
-    if(o.q)sledSprite(0,0,.62,C[order[o.q.i]],0,o.q.boost,clock)
-    else if(o.kind==='fuel'){
-      dot(0,-19,20,'#502f81',gold,4);txt('⚡',0,-19,28,gold)
+  return {data,face,model}
+}
+function sledTerrain(){
+  let {data,face,model}=sledMesh(),chunks=[],props=[]
+  for(let z=-40;z<sledLength+190;z+=5){
+    chunks.push(data.length/6)
+    let k=z/5,inside=inTube(z)
+    if(inside){
+      let ring=(j,d,r=12)=>[sledX(z+d)+r*sin(j*tau/32),sledY(z+d)+12-r*cos(j*tau/32),z+d]
+      for(let j=0;j<32;j++){
+        let f=['#3466a1','#315c94','#32598f','#2a5188'][j%4]
+        face(f,ring(j,0),ring(j+1,0),ring(j+1,5),ring(j,5))
+        if(j%4===0)face(j===16?'#ff8abe':'#68faff',ring(j,0,11.91),ring(j+.12,0,11.91),ring(j+.12,5,11.91),ring(j,5,11.91))
+        if(k%3===1||z===tubeIn)face(k%2?'#8afaff':'#dcabff',ring(j,0,11.89),ring(j+1,0,11.89),ring(j+1,.44,11.89),ring(j,.44,11.89))
+      }
     }else{
-      for(let j=-1;j<=1;j++){
-        c.beginPath();c.moveTo(j*25-16,0);c.lineTo(j*25,-44+abs(j)*11);c.lineTo(j*25+16,0);paint('#ed4675','#ffbdcb',3)
+      let road=(a,d,h=0)=>{
+        let p=sledSurface(z+d,clamp(a,-1,1),clamp(a,-1,1))
+        p[0]+=12*(a-clamp(a,-1,1));p[1]+=h;return p
+      }
+      function band(a,b,f,h=0,t=0){face(f,road(a,0,h),road(b,0,t),road(b,5,t),road(a,5,h))}
+      band(-.5,.5,k%2?'#a1d6f7':'#a7dcfc')
+      for(let side of [-1,1]){
+        band(side*.5,side*.86,k%2?'#a1d6f7':'#a7dcfc')
+        band(side*.86,side*.97,'#e1f8ff',0,.22)
+        band(side*.97,side,k%2?'#ff466e':milk,.22,.35)
+        band(side,side*9,'#c4e6ff',.35,-1)
+        if(k%2===0){
+          let {cone,block}=model(road(side*(1.34+.18*sin(k*7)),0)),h=4+1.6*cos(k)
+          block('#59405a',0,0,0,.6,3,.6)
+          cone('#116473',0,1,0,h*.48,h);cone('#1b8492',0,h*.64,0,h*.4,h*.94)
+          cone('#f0fbff',0,h,0,h*.32,h*.82)
+        }
+        if(k%5===0){
+          let {cone}=model(road(side*(4.7+sin(k)),0,-5)),h=33+13*cos(k*8)
+          cone('#6565a0',0,0,0,32,h);cone('#f2f1ff',0,.68*h,0,10.4,.33*h)
+        }
       }
     }
-    c.restore()
   }
-  sledSprite(...pos(0,p.roll,R),.72,C[order[p.i]],-p.roll,p.boost,clock)
+  chunks.push(data.length/6)
+  for(let o of sledTrack){
+      let inside=inTube(o.z)
+      props.push({z:o.z,first:data.length/6})
+      let {pt,block,cone}=model(sledSurface(o.z,o.x,o.x),inside?o.x:0)
+      let r=o.r*12
+      if(o.kind==='ramp'){
+        face('#ff6925',pt(-r,.06,-5),pt(r,.06,-5),pt(r,1.8,0),pt(-r,1.8,0))
+        for(let side of [-1,1]){
+          block(gold,side*r,0,0,.18,4,.2)
+          block('#ff5627',side*r,3,0,1,1,.25)
+          for(let j=0;j<2;j++){
+            let a=-4+j*1.7,f=(u,w)=>pt(u,1.88+w*.348,w)
+            face(milk,f(0,a+1),f(side*r*.8,a),f(side*r*.8,a+.5),f(0,a+1.5))
+          }
+        }
+      }else if(o.kind==='fuel'){
+        for(let j=0;j<12;j++){
+          let point=(i,r)=>pt(sin(i*tau/12)*r,2+cos(i*tau/12)*r,0)
+          face(gold,point(j,1.72),point(j+1,1.72),point(j+1,1.41),point(j,1.41))
+          face('#53308f',point(j,1.41),point(j+1,1.41),pt(0,2,0))
+        }
+        face('#fff36b',pt(.55,3.35,-.1),pt(-.85,1.8,-.1),pt(.14,1.8,-.1))
+        face('#fff36b',pt(-.55,.65,-.1),pt(.85,2.2,-.1),pt(-.14,2.2,-.1))
+      }else if(o.kind==='snow'){
+        cone(milk,0,0,0,1.4,1.9,.94);cone(milk,0,1.85,0,1,1.55,.77)
+        cone('#fd304c',0,1.7,0,1.1,.35,1.1);cone(ink,0,3.35,0,1,1,.68)
+        for(let side of [-1,1])block(ink,side*.35,2.75,-.86,.22,.22,.2)
+        block('#ff972e',0,2.4,-1,.27,.25,.7)
+      }else if(o.kind==='rock'){
+        cone('#444674',0,0,0,r,2.4,r*.61);cone(milk,0,2.4,0,r*.62,.62,r*.35)
+        block('#f33956',0,.9,-r*.84,r,.48,.36)
+      }else if(o.kind==='ice'){
+        for(let i=-2;i<=2;i++)cone('#ff477c',i*2.15,0,0,1.45,5-abs(i)*.78)
+      }else if(o.kind==='end'){
+        for(let side of [-1,1])block(ink,side*12,0,0,.45,10,.5)
+        for(let j=0;j<24;j++)for(let i=0;i<2;i++)block((j+i)%2?milk:ink,j-11.5,8+i,0,1,1,.4)
+      }
+  }
+  props.push({z:Infinity,first:data.length/6})
+  return {vertices:new Float32Array(data),chunks,props}
 }
-function drawSleds({players,clock,scores}){
+function sledFleet(players,clock){
+  let {model,data}=sledMesh(),ranges=[]
   for(let p of players){
-    let cell=sledCell(p.i,players.length),scale=(cell.h-6)/300,W=(cell.w-6)/scale,M=W/2
-    let id=order[p.i],color=C[id],z=p.travel,shake=p.bump*6*sin(clock*48)
+    ranges.push(data.length/6)
+    let z=p.travel,a=inTube(z)?p.roll:p.lane*easeSled(1-abs(z-(z<tubeIn?tubeIn:tubeOut))/36)
+    let pos=sledSurface(z,p.lane,a)
+    pos[1]+=p.height+.16
+    let heading=Math.atan2(sledX(z+1)-sledX(z-1),2)
+    let {block,cone}=model(pos,a+p.spin+p.steer*.11,heading*cos(a)+p.steer*.2)
+    let f=C[order[p.i]]
+    for(let side of [-1,1]){
+      block(ink,side*1.12,0,0,.26,.23,3.8)
+      block(gold,side*1.12,.18,0,.28,.14,3.85)
+      block(ink,side*.92,.28,0,.46,.74,2.4)
+      block(f,side*1.04,.42,0,.45,.65,2.8)
+      block('#394064',side*.87,.35,-1.4,.74,.72,.56)
+      block(p.boost?'#fff5a4':'#ff623e',side*.87,.46,-1.7,.5,.5,.09)
+      if(p.boost){
+        let size=1.35+.34*sin(clock*48+side)
+        block('#ff5b26',side*.87,.49,-1.8-size/2,.44,.44,size)
+        block('#ffdf4a',side*.87,.61,-1.91-size/2,.25,.24,size)
+      }
+    }
+    block(f,0,.38,0,2,.48,2.7);block(ink,0,.65,1,1.9,.8,.42)
+    cone('#192749',0,.76,0,.74,1.26,.59)
+    cone(f,0,1.7,0,.83,.33,.79);cone(ink,0,2,0,.71,.56,.68)
+    cone(milk,0,2.4,0,.83,.22,.85);cone(f,0,2.6,0,.8,.67,.34)
+    cone(milk,0,3.24,0,.23,.34,.19)
+    block(milk,0,.5,-1.38,.84,.18,.12)
+  }
+  ranges.push(data.length/6)
+  return {vertices:new Float32Array(data),ranges}
+}
+// Kamerans högervektor är alltid horisontell. Släden har sin egen rotation.
+function sledCamera(p){
+  let z=p.travel,t=easeSled((z-tubeIn+48)/48)*easeSled((tubeOut+48-z)/48)
+  let back=10+16*t,eyeZ=z-back
+  let eye=[sledX(eyeZ)+p.lane*12*(1-t),sledY(eyeZ)+6.25+5.75*t+p.height*.48,eyeZ]
+  let dx=(sledX(z)-sledX(eyeZ))/back,dy=(sledY(z)-sledY(eyeZ))/back-.205*(1-t)
+  let n=hypot(dx,dy,1),h=hypot(dx,1)
+  return [eye,[1/h,0,-dx/h],[-dx*dy/(h*n),h/n,-dy/(h*n)],[dx/n,dy/n,1/n]]
+}
+function sledGPU(){
+  let canvas=document.createElement('canvas')
+  canvas.width=1280;canvas.height=720
+  let gl=canvas.getContext('webgl',{alpha:true,antialias:true})
+  if(!gl)return null
+  let program=gl.createProgram()
+  function shader(type,source){
+    let sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh)
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+    gl.attachShader(program,sh)
+  }
+  shader(gl.VERTEX_SHADER,`
+    attribute vec3 position,tint;
+    uniform vec3 eye,rightAxis,upAxis,forward;
+    uniform float ratio;
+    varying vec3 color;
+    void main(){
+      vec3 v=position-eye;
+      float z=dot(v,forward);
+      gl_Position=vec4(1.46*ratio*dot(v,rightAxis),1.46*dot(v,upAxis),z*1.006-1.6,z);
+      color=mix(tint,vec3(.75,.83,.99),smoothstep(58.,155.,z));
+    }`)
+  shader(gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec3 color;
+    void main(){gl_FragColor=vec4(color,1.);}
+  `)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
+  let axes=['eye','rightAxis','upAxis','forward'].map(k=>gl.getUniformLocation(program,k))
+  let ratio=gl.getUniformLocation(program,'ratio'),buffers=[gl.createBuffer(),gl.createBuffer()]
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffers[0]);gl.bufferData(gl.ARRAY_BUFFER,sledWorld.vertices,gl.STATIC_DRAW)
+  let attrs=['position','tint'].map(k=>gl.getAttribLocation(program,k))
+  function draw(index,first,count){
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffers[index])
+    attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12)})
+    gl.drawArrays(gl.TRIANGLES,first,count)
+  }
+  return {canvas,gl,render(fleet,views){
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffers[1]);gl.bufferData(gl.ARRAY_BUFFER,fleet.vertices,gl.DYNAMIC_DRAW)
+    for(let {cell,cam,start,count,visible,first,size} of views){
+      let {x,y,w,h}=cell
+      gl.viewport(round(x+3),round(720-y-h+3),round(w-6),round(h-6))
+      axes.forEach((a,i)=>gl.uniform3fv(a,cam[i]));gl.uniform1f(ratio,(h-6)/(w-6))
+      draw(0,start,count)
+      if(size)draw(0,first,size)
+      for(let i of visible)draw(1,fleet.ranges[i],fleet.ranges[i+1]-fleet.ranges[i])
+    }
+  }}
+}
+// Reservväg utan WebGL. Projicera samma trianglar med samma kamera.
+function sledCPU({cam,start,count,visible,first,size},fleet,W){
+  let [eye,right,up,forward]=cam,faces=[]
+  function append(src,first,n){
+    for(let i=first*6;i<(first+n)*6;i+=18){
+      let points=[],depth=0
+      for(let j=i;j<i+18;j+=6){
+        let x=src[j]-eye[0],y=src[j+1]-eye[1],z=src[j+2]-eye[2]
+        let d=x*forward[0]+y*forward[1]+z*forward[2]
+        if(d<.6)break
+        points.push(W/2+219*(x*right[0]+z*right[2])/d,150-219*(x*up[0]+y*up[1]+z*up[2])/d)
+        depth+=d
+      }
+      if(points.length<6)continue
+      let [a,b,e,f,g,h]=points
+      if(max(a,e,g)<0||min(a,e,g)>W||max(b,f,h)<0||min(b,f,h)>300)continue
+      faces.push({points,depth,color:'rgb('+round(src[i+3]*255)+','+round(src[i+4]*255)+','+round(src[i+5]*255)+')'})
+    }
+  }
+  append(sledWorld.vertices,start,count)
+  append(sledWorld.vertices,first,size)
+  for(let i of visible)append(fleet.vertices,fleet.ranges[i],fleet.ranges[i+1]-fleet.ranges[i])
+  for(let {points:[x,y,a,b,u,v],color} of faces.sort((a,b)=>b.depth-a.depth)){
+    c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.lineTo(u,v);c.closePath();paint(color,color,.55)
+  }
+}
+let sledWorld,sledGL
+function drawSleds({players,clock,scores}){
+  if(!sledWorld){
+    sledWorld=sledTerrain()
+    try{sledGL=sledGPU()}catch(error){console.warn(error)}
+  }
+  let fleet=sledFleet(players,clock)
+  let views=players.map(p=>{
+    let k=Math.floor(p.travel/5)+8,start=sledWorld.chunks[k-7]
+    let visible=players.filter(q=>q===p||q.travel>p.travel+3&&q.travel<p.travel+148).map(q=>q.i)
+    let first=sledWorld.props.find(o=>o.z>p.travel).first
+    let size=sledWorld.props.find(o=>o.z>p.travel+150).first-first
+    return {p,visible,first,size,cam:sledCamera(p),cell:sledCell(p.i,players.length),start,count:sledWorld.chunks[k+33]-start}
+  })
+  let gpu=sledGL&&!sledGL.gl.isContextLost()
+  if(gpu)sledGL.render(fleet,views)
+  for(let view of views){
+    let {p,cell}=view,scale=(cell.h-6)/300,W=(cell.w-6)/scale,M=W/2
+    let id=order[p.i],color=C[id],z=p.travel
     c.save();c.translate(cell.x+3,cell.y+3);c.scale(scale,scale)
     c.beginPath();c.rect(0,0,W,300);c.clip()
-    let vehicleX=M+shake+M*.25*p.lane
-    if(inTube(z)){
-      sledTunnel(p,players,M,clock)
-    }else{
-    let sky=c.createLinearGradient(0,0,0,116)
-    sky.addColorStop(0,z<tubeIn?'#181453':'#06274d');sky.addColorStop(.6,z<tubeIn?'#9c60bd':'#158fa4');sky.addColorStop(1,z<tubeIn?'#ffbe95':'#96ffe2')
-    c.fillStyle=sky;c.fillRect(0,0,W,121)
-    if(z>tubeOut)for(let k=0;k<75;k++){
-      let x=k*W/74,y=68+sin(x*.013+z*.007)*12+cos(x*.023)*6
-      line(x,38,x,y,'#6bffcb42',W/74+1)
-      line(x,y,x,y+5,'#85ffd180',W/74+1)
-    }
-    dot(W*.74,73,23,'#fff0bc')
-    let bend=curve(z),offset=cos(z/59)*48
-    for(let j=-2;j<12;j++){
-      let x=j*70+offset,h=34+21*cos(j*5)
-      c.beginPath();c.moveTo(x-72,119);c.lineTo(x,111-h);c.lineTo(x+72,119);paint('#525994')
-      c.beginPath();c.moveTo(x-22,111-h*.69);c.lineTo(x,111-h);c.lineTo(x+22,111-h*.69);paint('#fbe5ff')
-    }
-    c.fillStyle='#ceeafa';c.fillRect(0,117,W,186)
-    function project(d){
-      let s=13/(13+d),w=M*1.6*s,t=max(0,1-s)
-      let turn=M*(bend*.95+.34*curve(z+d*.6))*t*t
-      return {x:M+shake+turn-w*p.lane*.844,y:106+144*s+22*t*(slope(z+d*.42)-slope(z))*.56+p.height*3*s,w,s}
-    }
-    function strip(a,b,l,r,f){
-      c.beginPath();c.moveTo(a.x+a.w*l,a.y);c.lineTo(a.x+a.w*r,a.y)
-      c.lineTo(b.x+b.w*r,b.y);c.lineTo(b.x+b.w*l,b.y);c.closePath();paint(f)
-    }
-    let base=Math.floor(z/5)
-    for(let j=35;j>=-1;j--){
-      let k=base+j,d=k*5-z,a=project(d),b=project(d+5)
-      strip(a,b,-1,1,k%2?'#92cbed':'#9ed3f0')
-      for(let side of [-1,1]){
-        strip(a,b,.86*side,side,k%2?'#e7faff':'#d6eeff')
-        strip(a,b,.98*side,side,k%2?'#fa546e':milk)
-        strip(a,b,.86*side,.87*side,'#5287cd')
-      }
-    }
-    let objects=[]
-    for(let j=1;j<=16;j++){
-      let k=Math.floor(z/10)+j,d=k*10-z
-      if(!inTube(k*10))objects.push({d,tree:true})
-    }
-    for(let obj of sledTrack)if(obj.z>z&&obj.z<z+160&&(!inTube(obj.z)||obj.kind==='portal'))objects.push({...obj,d:obj.z-z})
-    for(let q of players)if(q.travel>z+2&&q.travel<z+130&&!inTube(q.travel)&&q.finishAt===null)objects.push({d:q.travel-z,rival:q})
-    for(let o of objects.sort((a,b)=>b.d-a.d)){
-      let a=project(o.d)
-      if(o.kind==='portal'){
-        c.save();c.translate(a.x,a.y);c.scale(a.w/120,a.s)
-        c.beginPath();c.arc(0,0,128,Math.PI,tau);paint('#152147','#7856d9',12)
-        for(let r=40;r<120;r+=22){c.beginPath();c.arc(0,0,r,Math.PI,tau);paint('','#79f3ff',4)}
-        txt('↻  360°',0,-58,30,milk,140,5);c.restore()
-      }else if(o.kind==='ramp'||o.kind==='rock'){
-        let x=a.x+a.w*o.x,r=a.w*o.r
-        at(x,a.y,0)
-        if(o.kind==='ramp'){
-          let h=58*a.s
-          for(let side of [-1,1]){
-            line(side*r,0,side*r,-h*2,ink,5*a.s)
-            box(side*r-h*.26,-h*2,h*.52,h*.56,3,'#ff6733',gold,3*a.s)
-          }
-          c.beginPath();c.moveTo(-r,0);c.lineTo(-r*.82,-h);c.lineTo(r*.82,-h);c.lineTo(r,0);c.closePath();paint('#fa6b35',gold,4*a.s)
-          for(let j=0;j<2;j++)for(let side of [-1,1])
-            line(side*r*.65,-h*(.1+.36*j),0,-h*(.38+.36*j),milk,8*a.s)
-        }else{
-          box(-r,-52*a.s,2*r,53*a.s,15*a.s,'#45476c',ink,2*a.s)
-          box(-r,-55*a.s,2*r,13*a.s,6*a.s,milk)
-          txt('×',0,-21*a.s,32*a.s,'#ffa895',r*2)
-        }
-        c.restore()
-      }else if(o.tree){
-        for(let side of [-1,1]){
-          at(a.x+side*a.w*1.27,a.y,0,a.s)
-          box(-6,-38,12,39,2,'#633f5a')
-          for(let j=0;j<3;j++){
-            let y=-18-j*29,w=43-7*j
-            c.beginPath();c.moveTo(-w,y);c.lineTo(0,y-76);c.lineTo(w,y);paint(j===2?milk:'#216578')
-          }
-          c.restore()
-        }
-      }else if(o.kind==='end'){
-        for(let side of [-1,1])line(a.x+side*a.w,a.y,a.x+side*a.w,a.y-107*a.s,ink,6*a.s)
-        for(let j=0;j<20;j++)for(let r=0;r<2;r++)box(a.x-a.w+j*a.w/10,a.y-(108-r*13)*a.s,a.w/10+1,14*a.s,0,(j+r)%2?milk:ink)
-      }else if(o.rival){
-        let q=o.rival
-        sledSprite(a.x+a.w*q.lane,a.y-q.height*14*a.s,a.s*.82,C[order[q.i]],0,q.boost,clock)
-      }else{
-        at(a.x+a.w*o.x,a.y,0,a.s)
-        if(o.kind==='fuel'){
-          dot(0,-39,31,'#643986',gold,6);txt('⚡',0,-39,40,gold)
-        }else{
-          dot(0,-23,25,milk,ink,3);dot(0,-55,19,milk,ink,3)
-          box(-20,-45,40,8,3,'#f03450');box(-17,-79,34,13,4,ink)
-          for(let side of [-1,1])dot(side*7,-58,3,ink)
-          dot(0,-51,4,'#ff892c')
-        }
-        c.restore()
-      }
-    }
-    for(let j=0;j<32;j++){
-      let t=(j*.413+z*.022)%1,side=j%2?1:-1
-      dot(M+side*M*t*(.3+(j%7)*.15),105+t*(65+89*sin(j*77)),.6+t*1.5,'#ffffffaa')
-    }
-    if(p.boost)for(let j=0;j<20;j++){
-      let r=(z*.031+j*.137)%1,dx=(j%2?1:-1)*M,dy=sin(j*3)*130
-      line(M+dx*r,125+dy*r,M+dx*(r+.18),125+dy*(r+.18),'#ffffff85',2)
-    }
-    let lift=p.height*14
-    at(vehicleX,249);c.scale(1,.24);dot(0,0,35,'#13256455');c.restore()
-    if(p.spin)txt(abs(p.spin)>=tau*.95?'360°!':round(abs(p.spin)*360/tau)+'°',vehicleX,248,19,gold,96,4)
-    at(vehicleX,216-lift,p.spin+p.steer*.16+shake*.04)
-    sledSprite(0,34,1,color,0,p.boost,clock);c.restore()
-    }
+    let sky=c.createLinearGradient(0,0,0,160)
+    sky.addColorStop(0,z<tubeIn?'#181453':'#06274d');sky.addColorStop(.52,z<tubeIn?'#c86ddb':'#4ae1c9');sky.addColorStop(1,'#ffdea8')
+    c.fillStyle=sky;c.fillRect(0,0,W,300)
+    if(!inTube(z))dot(W*.74,73,23,'#fff0bc')
+    if(gpu)c.drawImage(sledGL.canvas,cell.x+3,cell.y+3,cell.w-6,cell.h-6,0,0,W,300)
+    else sledCPU(view,fleet,W)
     let text=p.finishAt!==null?'I MÅL!':p.bump?'KROCK!':p.height?'LUFTTRICK ↔':p.notice>0?p.label:
       inTube(z)?(cos(p.roll)<-.65?'I TAKET!': 'ISTUNNEL 360°'):abs(p.lane)>.86?'DJUPSNÖ':p.boost?'RAKETFART!':z<tubeIn?'FJÄLLPASSET':'NORRSKENSFALLET'
     let tagWidth=min(W*.54,180),tagY=inTube(z)&&cos(p.roll)<0?237:43

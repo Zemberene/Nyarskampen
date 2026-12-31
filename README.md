@@ -89,7 +89,9 @@ Alla kan tävla individuellt i Hal is, Tick tack, Paketregn, Discofeber, Isvaksr
 
 Alla tio grenar fungerar för 2–8 spelare med AI aktiverad vid udda antal. I Korkboll och Snövolley spelar ni upp till fyra mot fyra. Är ni sju täcker AI högerkanten i Snövolley.
 
-I **Raketsläden** tävlar ni utför i 2 350 meter med varsin kamera. Styr fritt i sidled, tryck framåt för extra fart och dra bakåt för att bromsa. Samla blixtar och tryck på knappen för att krossa hinder med raketfart.
+I **Raketsläden** tävlar ni utför i 2 350 meter med varsin 3D-kamera. Den följer släden framåt och håller horisonten upprätt även när du kör i taket. Styr fritt i sidled, tryck framåt för extra fart och dra bakåt för att bromsa. Samla blixtar och tryck på knappen för att krossa hinder med raketfart.
+
+Spelet ritar banan med WebGL. Om WebGL saknas ritas samma 3D-modeller direkt på Canvas, vilket kan ge lägre bildfrekvens. Båda lägena fungerar offline.
 
 Ta de orange ramperna och håll åt sidan i luften för att snurra. Ett helt varv ger raketbränsle vid landning. I istunneln kan du köra på väggarna och i taket. Byt håll efter varje helt varv för att få fler bonusar.
 
